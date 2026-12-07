@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Copyright (C) 2026 Tatsushi Miyake (三宅建史)
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU Affero General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU Affero General Public License for more details. You should have received a copy
+of the GNU Affero General Public License along with this program (file: LICENSE).
+If not, see <https://www.gnu.org/licenses/>.
+Source code: https://github.com/Jumbo-TM/saiten-kanri
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>審査員入力</title>
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--ink:#1d2330;--mute:#6b7280;--acc:#1f5eff;--ok:#0a8f4e;--ng:#c62828;--line:#d6d9e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;-webkit-user-select:none;user-select:none}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px}.meta{color:var(--mute);font-size:13px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{font-size:13px;padding:4px 10px;border-radius:14px;background:#eceef3;color:var(--mute)}
+.step.cur{background:var(--acc);color:#fff;font-weight:700}.step.done{background:#dff3e7;color:var(--ok)}
+.count{margin-left:auto;font-size:22px;font-weight:700}.count.ok{color:var(--ok)}.count.ng{color:var(--ng)}
+.bar{font-size:13px;color:var(--mute);padding:4px 16px;text-align:right}.bar.bad{color:var(--ng);font-weight:700}
+main{padding:8px 16px 120px;max-width:980px;margin:0 auto}
+.dt{font-size:26px;margin:6px 0 12px}.dt small{font-size:14px;color:var(--mute);margin-left:10px;font-weight:400}
+.heat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.heat h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.btn{height:72px;font-size:28px;font-weight:700;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);touch-action:manipulation}
+.btn.on,.btn.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.used{background:#e3e5ea;color:#a3a8b3;border-color:#e3e5ea}
+.ranks{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:16px}
+.rb{height:104px;border:2px dashed #b9bfcc;border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation}
+.rb .rl{font-size:15px;color:var(--mute);font-weight:700}.rb .rn{font-size:40px;font-weight:700;min-height:48px;line-height:48px}
+.rb.f{border:2px solid var(--acc);background:#eef3ff}.rb.f .rl{color:var(--acc)}
+.rb.hint{border-color:var(--acc);background:#f4f7ff}
+.rb.pick{border:3px solid var(--acc);background:var(--acc)}.rb.pick .rl,.rb.pick .rn{color:#fff}
+.sec{font-size:14px;color:var(--mute);margin:4px 2px 8px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;align-items:center}
+footer .msg{flex:1;font-size:14px;color:var(--mute)}
+.act{height:54px;padding:0 24px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:var(--acc);color:#fff}
+.act:disabled{background:#b8bdc9}.sub{height:54px;padding:0 16px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:10}.ovl.show{display:flex}
+.box{background:#fff;border-radius:16px;padding:20px;width:min(560px,92vw);max-height:86vh;overflow:auto}
+.box h3{margin:0 0 10px}.box .list{font-size:26px;font-weight:700;line-height:1.7;word-break:break-all}
+.box .row{display:flex;gap:10px;margin-top:16px}.box .row button{flex:1}
+.msgbig{text-align:center;padding:70px 0;font-size:22px;line-height:1.8}
+.pick-j{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}.pick-j .btn{width:110px}
+.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;display:none;z-index:20}
+</style>
+</head>
+<body>
+<header>
+  <div><b id="rt">審査員入力</b><div class="meta" id="jm"></div></div>
+  <div class="steps" id="steps"></div>
+  <div class="count" id="count"></div>
+</header>
+<div class="bar" id="net"></div>
+<main id="main"></main>
+<footer style="margin:24px 0 12px;text-align:center;font-size:12px;opacity:.7">採点集計システム — AGPL-3.0-or-later / <a href="https://github.com/Jumbo-TM/saiten-kanri">ソースコード(Source code)</a></footer>
+<footer id="foot" style="display:none">
+  <div class="msg" id="msg"></div>
+  <button class="sub" id="other" style="display:none">別のセクションへ</button>
+  <button class="sub" id="clear">やり直し</button>
+  <button class="act" id="submit">確認へ</button>
+</footer>
+<div class="ovl" id="ovl"><div class="box">
+  <h3 id="ovlTitle"></h3><div class="list" id="ovlList"></div>
+  <div class="row"><button class="sub" id="back">戻って直す</button><button class="act" id="send">この内容で送信</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="skating.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const q = new URLSearchParams(location.search);
+if (q.get('judge')) store.set('judge', q.get('judge'));
+let judge = store.get('judge'), ST = null, L = null, serverOk = false, lastSig = '', chosen = store.get('sec') || null;
+// 自分が割り当てられ、ラウンドが開いているセクション(ST.open)のうち、いま入力するもの。1つだけなら選択を飛ばし、2つ以上なら選ばせる
+function cur() { const o = (ST && ST.open) || []; return o.length === 1 ? o[0] : o.find((x) => x.sectionId === chosen) || null; }
+const curR = () => { const c = cur(); return c ? c.round : null; };
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(() => (e.style.display = 'none'), 2200); }
+
+// ===== 送信キュー(受信確認が来るまで端末に保持し、自動で再送) =====
+let box = (() => { try { return JSON.parse(store.get('outbox') || '[]'); } catch (e) { return []; } })();
+const saveBox = () => store.set('outbox', JSON.stringify(box));
+function enqueue(item) { item.id = Date.now() + '-' + Math.random().toString(36).slice(2, 7); box.push(item); saveBox(); flush(); }
+let flushing = false;
+async function flush() {
+  if (flushing) return; flushing = true;
+  try {
+    while (box.length) {
+      const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(box[0]) });
+      if (r.ok) { const it = box.shift(); saveBox(); if (L && it && L.roundId === it.roundId) L.acked.add(it.dance); continue; }
+      if (r.status === 409 || r.status === 400) { box.shift(); saveBox(); toast(r.status === 409 ? '送信できませんでした(ラウンドが切り替わりました)' : '送信内容に問題がありました。運営にお知らせください'); continue; }
+      throw new Error('server');
+    }
+    serverOk = true;
+  } catch (e) { serverOk = false; }
+  flushing = false; showNet();
+}
+function showNet() {
+  const n = $('net');
+  n.className = 'bar' + (serverOk && !box.length ? '' : ' bad');
+  n.textContent = !serverOk ? `中央PCに接続できません${box.length ? `(未送信 ${box.length} 件・接続が戻ると自動で送ります)` : ''}` : box.length ? `未送信 ${box.length} 件` : '送信済み・接続OK';
+}
+
+// ===== サーバーの状態を定期取得(ラウンド切替・提出済みの復元) =====
+async function poll() {
+  try {
+    const r = await fetch('/api/state?judge=' + encodeURIComponent(judge || ''));
+    ST = await r.json(); serverOk = true; apply();
+  } catch (e) { serverOk = false; }
+  showNet();
+}
+function apply() {
+  const c = cur(), r = c ? c.round : null, o = ST.open || [];
+  if (r && (!L || L.roundId !== r.id)) { L = { roundId: r.id, check: {}, rank: {}, done: new Set(), acked: new Set() }; loadDraft(); }
+  if (r) {
+    // 提出済み = サーバーの記録 + 送信待ち + 送信直後(サーバー側の反映待ち)。運営の「差し戻し」でサーバー側から消えたら、その種目は入力し直しになる
+    const before = L.done;
+    c.done.forEach((d) => L.acked.delete(d));
+    const pend = box.filter((b) => b.roundId === r.id && b.judge === judge).map((b) => b.dance);
+    L.done = new Set([...c.done, ...L.acked, ...pend]);
+    [...before].filter((d) => !L.done.has(d)).forEach((d) => toast(d + ' が差し戻されました。入力し直してください'));
+  }
+  const sig = [judge, r && r.id, r && [...L.done].join(','), o.map((x) => x.sectionId + ':' + x.round.id + ':' + x.done.length).join(',')].join('|');
+  if (sig !== lastSig) { lastSig = sig; render(); }
+}
+const curDance = () => curR().dances.find((d) => !L.done.has(d));
+
+// ===== 入力途中の自動保存(リロード・端末のスリープ明けでも続きから入力できる) =====
+const draftKey = () => 'draft:' + (judge || '') + ':' + (L ? L.roundId : '');
+function saveDraft() {
+  if (!L || !judge) return;
+  const o = { roundId: L.roundId, check: {}, rank: {} };
+  Object.keys(L.check).forEach((d) => (o.check[d] = [...L.check[d]]));
+  Object.keys(L.rank).forEach((d) => (o.rank[d] = L.rank[d]));
+  store.set(draftKey(), JSON.stringify(o));
+}
+function loadDraft() {
+  try {
+    const o = JSON.parse(store.get(draftKey()) || 'null');
+    if (!o || o.roundId !== L.roundId) return;
+    Object.keys(o.check || {}).forEach((d) => (L.check[d] = new Set(o.check[d])));
+    Object.keys(o.rank || {}).forEach((d) => (L.rank[d] = o.rank[d]));
+  } catch (e) { /* 読めなければ最初から */ }
+}
+
+// ===== 描画 =====
+function render() {
+  const m = $('main'); m.innerHTML = ''; $('foot').style.display = 'none'; $('count').textContent = ''; $('steps').innerHTML = '';
+  if (!ST) { m.innerHTML = '<div class="msgbig">中央PCに接続しています…</div>'; return; }
+  if (!judge || !ST.judges.includes(judge)) {
+    m.innerHTML = '<div class="msgbig">この端末の審査員を選んでください<div class="pick-j"></div></div>';
+    ST.judges.forEach((j) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = j; b.onclick = () => { judge = j; store.set('judge', j); lastSig = ''; poll(); }; m.querySelector('.pick-j').appendChild(b); });
+    return;
+  }
+  const c = cur(), o = ST.open || [], r = c ? c.round : null;
+  $('jm').textContent = '審査員 ' + judge + (c && c.sectionName ? ' ・ ' + c.sectionName : '');
+  if (o.length > 1 && !c) { // 担当のラウンドが2つ以上開いている: 入力するセクションを選ぶ
+    $('rt').textContent = '審査員入力';
+    m.innerHTML = '<div class="msgbig" style="padding:30px 0 10px">入力するセクションを選んでください</div>';
+    o.forEach((x) => {
+      const left = x.round.dances.length - x.done.length, d = document.createElement('div'); d.className = 'heat';
+      d.innerHTML = `<h2><span>${x.sectionName || 'セクション'}</span></h2><div class="meta" style="margin-bottom:10px">${x.round.name} / ${left ? '未提出 ' + left + '種目' : '全種目提出済み'}</div>`;
+      const b = document.createElement('button'); b.className = 'act'; b.style.width = '100%'; b.textContent = '入力する';
+      b.onclick = () => { chosen = x.sectionId; store.set('sec', chosen); lastSig = ''; apply(); window.scrollTo(0, 0); };
+      d.appendChild(b); m.appendChild(d);
+    });
+    return;
+  }
+  if (!r) { $('rt').textContent = '審査員入力'; m.innerHTML = '<div class="msgbig">次のラウンドをお待ちください</div>'; return; }
+  $('rt').textContent = r.name;
+  $('steps').innerHTML = r.dances.map((d, i) => `<span class="step ${L.done.has(d) ? 'done' : d === curDance() ? 'cur' : ''}">${L.done.has(d) ? '✓ ' : ''}${d}</span>`).join('');
+  if (!curDance()) {
+    m.innerHTML = '<div class="msgbig">全種目の提出が完了しました。<br>' + (o.length > 1 ? '別のセクションに入力するときは、下のボタンを押してください。' : '次のラウンドをお待ちください。') + '</div>';
+    if (o.length > 1) { const b = document.createElement('button'); b.className = 'act'; b.style.cssText = 'display:block;margin:0 auto'; b.textContent = '別のセクションへ'; b.onclick = () => $('other').onclick(); m.appendChild(b); }
+    return;
+  }
+  $('foot').style.display = 'flex'; $('other').style.display = o.length > 1 ? '' : 'none';
+  r.type === 'check' ? rCheck(m) : rRank(m);
+  saveDraft();
+}
+function title(m, extra) {
+  const r = curR(), h = document.createElement('h2'); h.className = 'dt';
+  h.innerHTML = `${curDance()}<small>${r.dances.indexOf(curDance()) + 1} / ${r.dances.length} 種目${extra || ''}</small>`; m.appendChild(h);
+}
+function rCheck(m) {
+  const r = curR(), d = curDance(), on = (L.check[d] = L.check[d] || new Set());
+  const avg = Math.round(r.required / r.heats.length * 10) / 10;
+  title(m, ' ／ 全ヒート合計で ' + r.required + ' 組にチェック');
+  r.heats.forEach((h, i) => {
+    const n = h.filter((x) => on.has(x)).length, sec = document.createElement('section'); sec.className = 'heat';
+    sec.innerHTML = `<h2><span>${d} ヒート${i + 1}</span><span>平均 ${avg} 組 ／ 現在 ${n} 組</span></h2>`;
+    const g = document.createElement('div'); g.className = 'grid';
+    h.forEach((no) => { const b = document.createElement('button'); b.className = 'btn' + (on.has(no) ? ' on' : ''); b.textContent = no;
+      b.onclick = () => { on.has(no) ? on.delete(no) : on.add(no); render(); }; g.appendChild(b); });
+    sec.appendChild(g); m.appendChild(sec);
+  });
+  const n = on.size, ok = n === r.required;
+  $('count').textContent = `${n} / ${r.required}`; $('count').className = 'count ' + (ok ? 'ok' : n > r.required ? 'ng' : '');
+  $('submit').disabled = !ok;
+  $('msg').textContent = ok ? '指定数に達しました。「確認へ」を押してください。' : n > r.required ? `${n - r.required} 組多いです。外してください。` : `あと ${r.required - n} 組選んでください。`;
+}
+function rRank(m) {
+  const r = curR(), d = curDance(), n = r.couples.length;
+  const s = (L.rank[d] = L.rank[d] || { box: Array(n).fill(null), sel: null, selRank: null });
+  title(m, ' ／ 背番号→順位、順位→背番号のどちらの順でも入力できます');
+  const lab = document.createElement('div'); lab.className = 'sec'; lab.textContent = '順位(入れた背番号をタップすると取り消せます)'; m.appendChild(lab);
+  const rk = document.createElement('div'); rk.className = 'ranks';
+  s.box.forEach((v, i) => {
+    const e = document.createElement('div'); e.className = 'rb' + (s.selRank === i ? ' pick' : v != null ? ' f' : s.sel != null ? ' hint' : '');
+    e.innerHTML = `<span class="rl">${i + 1}位</span><span class="rn">${v != null ? v : ''}</span>`;
+    e.onclick = () => {
+      if (s.sel != null) { s.box[i] = s.sel; s.sel = null; }
+      else if (s.selRank === i) s.selRank = null;
+      else if (s.selRank != null) s.selRank = i;
+      else if (v != null) s.box[i] = null;
+      else s.selRank = i;
+      render(); };
+    rk.appendChild(e);
+  });
+  m.appendChild(rk);
+  const lab2 = document.createElement('div'); lab2.className = 'sec'; lab2.textContent = '背番号'; m.appendChild(lab2);
+  const g = document.createElement('div'); g.className = 'grid';
+  r.couples.forEach((no) => {
+    const used = s.box.includes(no), b = document.createElement('button');
+    b.className = 'btn' + (used ? ' used' : s.sel === no ? ' sel' : ''); b.textContent = no;
+    b.onclick = () => { if (used) return;
+      if (s.selRank != null) { s.box[s.selRank] = no; s.selRank = null; } else s.sel = s.sel === no ? null : no;
+      render(); };
+    g.appendChild(b);
+  });
+  m.appendChild(g);
+  const k = s.box.filter((x) => x != null).length, ok = k === n;
+  $('count').textContent = `${k} / ${n}`; $('count').className = 'count ' + (ok ? 'ok' : '');
+  $('submit').disabled = !ok;
+  $('msg').textContent = ok ? '全員に順位を付けました。「確認へ」を押してください。' : s.sel != null ? `${s.sel} 番を入れる順位をタップしてください。` : s.selRank != null ? `${s.selRank + 1} 位に入れる背番号をタップしてください。` : '背番号か順位のどちらかを先にタップします。';
+}
+
+// ===== 確認 → 送信 =====
+let pending = null;
+$('submit').onclick = () => {
+  const r = curR(), d = curDance(); let v;
+  if (r.type === 'check') {
+    const sel = [...L.check[d]].sort((a, b) => a - b);
+    v = Skating.validateCheckSheet(sel, [].concat(...r.heats), r.required);
+    $('ovlTitle').textContent = `${d}:チェックした背番号(${sel.length}組)`; $('ovlList').textContent = sel.join('、');
+    pending = { type: 'check', roundId: r.id, judge, dance: d, marks: sel };
+  } else {
+    const s = L.rank[d], ranks = {}; s.box.forEach((no, i) => { if (no != null) ranks[no] = i + 1; });
+    v = Skating.validateRankSheet(ranks, r.couples);
+    $('ovlTitle').textContent = `${d}:順位の確認`; $('ovlList').innerHTML = s.box.map((no, i) => `${i + 1}位 ${no}番`).join('<br>');
+    pending = { type: 'rank', roundId: r.id, judge, dance: d, ranks };
+  }
+  if (!v.ok) { toast(v.errors.join(' / ')); return; }
+  $('ovl').classList.add('show');
+};
+$('back').onclick = () => $('ovl').classList.remove('show');
+$('send').onclick = () => {
+  if (!pending) return;
+  enqueue(Object.assign({ ts: new Date().toISOString() }, pending));
+  pending = null; lastSig = '';
+  $('ovl').classList.remove('show'); toast('送信しました'); window.scrollTo(0, 0); apply();
+};
+$('other').onclick = () => { chosen = null; store.set('sec', ''); lastSig = ''; window.scrollTo(0, 0); apply(); };
+$('clear').onclick = () => {
+  const r = curR(), d = curDance();
+  if (r.type === 'check') L.check[d] = new Set(); else L.rank[d] = null;
+  render();
+};
+showNet(); render(); poll(); setInterval(poll, 3000); setInterval(flush, 3000);
+</script>
+</body>
+</html>

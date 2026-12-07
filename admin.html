@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Copyright (C) 2026 Tatsushi Miyake (三宅建史)
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU Affero General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU Affero General Public License for more details. You should have received a copy
+of the GNU Affero General Public License along with this program (file: LICENSE).
+If not, see <https://www.gnu.org/licenses/>.
+Source code: https://github.com/Jumbo-TM/saiten-kanri
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>運営画面</title>
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--ink:#1d2330;--mute:#6b7280;--acc:#1f5eff;--ok:#0a8f4e;--ng:#c62828;--warn:#b26a00;--line:#d6d9e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;font-size:15px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:8px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px}.meta{color:var(--mute);font-size:13px}
+nav{display:flex;gap:4px}
+nav button{border:0;background:#eceef3;padding:8px 16px;border-radius:8px;font-size:15px;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff;font-weight:700}
+#conn{margin-left:auto;font-size:13px}
+#conn.bad{color:var(--ng);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:17px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input[type=text],input[type=number],textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
+input[type=number]{width:90px}
+textarea{resize:vertical}
+button.pri,button.sub,button.dng{font:inherit;padding:9px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.dng{color:var(--ng);border-color:var(--ng)}
+button:disabled{opacity:.45;cursor:default}
+button.chip{font:inherit;font-size:13px;padding:4px 12px;border-radius:14px;border:1px solid var(--line);background:#fff;cursor:pointer}
+table.t{border-collapse:collapse;width:100%}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left}
+table.t th{font-size:13px;color:var(--mute);font-weight:600;background:#fafbfc}
+.cell{display:inline-block;min-width:92px;text-align:center;padding:6px 8px;border-radius:8px;font-size:14px}
+.cell.ok{background:#dff3e7;color:var(--ok);border:1px solid #b9e3c9;cursor:pointer;font-weight:700}
+.cell.no{background:#f1f2f5;color:#9aa0ad;cursor:pointer}.cell.no:hover{background:#e3e6ee;color:#555}
+.cell.ok.ed{background:#fff4e0;border-color:#f0d49a;color:var(--warn)}
+.modal.wide{width:min(780px,95vw)}
+.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;margin:6px 0 12px}
+.eb{padding:10px 0;font:inherit;font-size:19px;font-weight:700;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.eb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ecnt{font-size:22px;font-weight:700}.ecnt.ok{color:var(--ok)}.ecnt.ng{color:var(--ng)}
+table.rk td{padding:4px 8px;border-bottom:1px solid var(--line);font-size:16px}table.rk select{font:inherit;font-size:18px;padding:4px 8px}
+table.rk tr.dup td{background:#fdecec}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#bbb}
+.dot.g{background:var(--ok)}.dot.y{background:#e0a100}.dot.r{background:var(--ng)}
+.box{border-radius:8px;padding:10px 14px;margin:10px 0;font-size:14px;line-height:1.7}
+.box.err{background:#fdecec;color:var(--ng)}.box.warn{background:#fff4e0;color:var(--warn)}.box.ok{background:#e6f6ec;color:var(--ok)}.box.info{background:#eef3ff;color:#1d3f9a}
+.drop{border:2px dashed #b9bfcc;border-radius:12px;padding:28px;text-align:center;color:var(--mute);background:#fafbfc}
+.drop.over{border-color:var(--acc);background:#eef3ff}
+.big{font-size:20px;font-weight:700}
+.urlrow{display:flex;align-items:center;gap:18px;margin:10px 0}.urlrow .qr{background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line,#ccc);line-height:0;flex:none}.urlrow .qr svg{width:160px;height:160px}
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10}.ovl.show{display:flex}
+.modal{background:#fff;border-radius:14px;padding:20px;width:min(520px,92vw);max-height:86vh;overflow:auto}
+.modal h3{margin:0 0 10px}.modal .body{font-size:18px;line-height:1.8;word-break:break-all}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 20px;border-radius:20px;display:none;z-index:20}
+.hide{display:none}
+details.res{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}
+details.res summary{cursor:pointer;font-weight:700}
+table.t td.num,table.t th.num{text-align:center}
+tr.adv td{background:#f0faf4}tr.tie td{background:#fff8e6}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#eceef3;color:var(--mute);margin-left:4px}
+.tag.g{background:#dff3e7;color:var(--ok)}.tag.y{background:#fff0cc;color:var(--warn)}
+.stw{overflow:auto}table.st{border-collapse:collapse;font-size:12px}table.st th,table.st td{border:1px solid var(--line);padding:2px 4px;text-align:center;white-space:nowrap}table.st th{background:#fafbfc;color:var(--mute);font-weight:600}table.st th.jg{border-left:2px solid #9aa3b2}table.st th.f,table.st td.f{border-left:2px solid #9aa3b2}table.st td.nm{text-align:left;padding:2px 8px}table.st td.on{color:#1a56db;font-weight:700}table.st td.na{color:#bbb}table.st td.tot{font-size:15px}table.st td.pj{font-weight:700;color:var(--ok)}table.st tr.adv{background:#f0faf3}table.st tr.wd{background:#eceef2;color:#8b93a3}table.st tr.wd td.no b{text-decoration:line-through}table.st tr.wd{background:#eceef2;color:#8b93a3}table.st tr.wd td.no b{text-decoration:line-through}table.st tr.tie{background:#fff8e1}.stn{margin-top:6px;font-size:12px;color:var(--mute)}
+.stabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.stab{border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;background:var(--card);min-width:170px}.stab.on{border:2px solid var(--acc);padding:5px 11px}.stab b{display:block}.stab span{font-size:12px;color:var(--mute)}.stab.add{min-width:64px;text-align:center;color:var(--mute)}.stab .dot{width:8px;height:8px;margin-right:5px}
+table.pm td,table.pm th{text-align:center}table.pm th:first-child,table.pm td:first-child{text-align:left}.cb{width:30px;height:30px;border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;background:#fff}.cb.on{background:#e6efff;border-color:var(--acc);color:var(--acc)}.cb.cf{background:#fde8e6;border-color:var(--ng);color:var(--ng)}
+.sbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:12px}.sbar .l{font-size:12px;color:var(--mute);margin-right:4px}.sbt{border:1px solid var(--line);border-radius:7px;padding:3px 12px;cursor:pointer;background:#fff;font-size:14px}.sbt.on{border:2px solid var(--acc);padding:2px 11px;font-weight:700}.sbt.par{border-style:dashed}.sbt .dot{width:8px;height:8px;margin-right:4px}
+label.ck{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin:0 6px 6px 0;cursor:pointer;background:#fff}label.ck.on{background:#e6efff;border-color:var(--acc)}
+#heatPanel .hrow{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);align-items:center}#heatPanel .hrow b{min-width:78px}#heatPanel .hrow.ov b{color:var(--ng)}
+table.t tr.wd{background:#eceef2;color:#8b93a3}
+</style>
+</head>
+<body>
+<header>
+  <b>運営画面</b><span class="meta" id="evt"></span>
+  <nav id="tabs">
+    <button data-t="round">ラウンド運営</button><button data-t="entry">出場者登録</button><button data-t="judge">審査員</button><button data-t="hist">履歴</button><button data-t="backup">バックアップ</button>
+  </nav>
+  <span id="conn" class="meta"></span>
+</header>
+<main>
+  <div class="stabs" id="secTabs"></div>
+  <div class="sbar hide" id="subTabs"></div>
+  <section id="t-round">
+    <div id="noEvent" class="box warn hide">まだ出場者が登録されていません。「出場者登録」からExcelを読み込んでください。</div>
+    <div id="branchCard"></div>
+    <div id="overallCard"></div>
+    <div id="active"></div>
+    <div id="lastResult"></div>
+    <div id="heatPanel" class="card hide"></div>
+    <div id="newround" class="card hide">
+      <h2>次のラウンドを開始</h2>
+      <div id="wdAsk"></div>
+      <div class="row"><span class="meta">よく使う名前:</span>
+        <button class="chip" data-pn="第1次予選" data-pt="check">第1次予選</button><button class="chip" data-pn="第2次予選" data-pt="check">第2次予選</button><button class="chip" data-pn="準々決勝" data-pt="check">準々決勝</button>
+        <button class="chip" data-pn="準決勝" data-pt="check">準決勝</button><button class="chip" data-pn="決勝" data-pt="rank">決勝</button>
+      </div>
+      <label class="f">ラウンド名</label><input type="text" id="fName" placeholder="例: 第1次予選">
+      <label class="f">方式</label>
+      <div class="row"><label><input type="radio" name="fType" value="check" checked> チェック法(予選・準決勝)</label><label><input type="radio" name="fType" value="rank"> 順位法(決勝・同点決勝)</label></div>
+      <label class="f">参加する背番号(例: 1-12, 15, 17-20)　<span id="fCnt"></span></label>
+      <div class="row" style="margin-top:0"><input type="text" id="fCouples" style="flex:1"><button class="chip" id="bAll">全員</button><button class="chip" id="bPrev">前ラウンドの通過者</button></div>
+      <label class="f">種目(「、」区切り)</label>
+      <div class="row" style="margin-top:0"><input type="text" id="fDances" style="flex:1"><button class="chip" id="bStd">ボールルーム5種目</button><button class="chip" id="bLat">ラテン5種目</button></div>
+      <div id="checkBox">
+        <label class="f">通過予定組数(各種目で全ヒート合計この数ちょうどにチェック)</label><input type="number" id="fReq" min="1">
+        <label class="f">ヒート分け(1行=1ヒート。直接書き換えられます)</label>
+        <div class="row" style="margin-top:0"><label><input type="radio" name="fHM" value="max" checked> 1ヒートの上限人数で分ける</label><label><input type="radio" name="fHM" value="count"> ヒート数で分ける</label></div>
+        <div class="row" style="margin-top:0"><span id="hmMax">上限 <input type="number" id="fHeatMax" min="1" max="40" value="12" style="width:70px"> 組</span><span id="hmCnt" class="hide">ヒート数 <input type="number" id="fHeatN" min="1" max="20" value="2" style="width:70px"></span><button class="chip" id="bAuto">自動で均等に分ける</button></div>
+        <textarea id="fHeats" rows="3"></textarea>
+      </div>
+      <div id="fMsg"></div>
+      <div class="row"><button class="pri" id="bStart">ラウンドを開始</button></div>
+    </div>
+  </section>
+
+  <section id="t-entry" class="hide">
+    <div class="card">
+      <h2>出場者をExcel(またはCSV)で登録</h2>
+      <div class="drop" id="drop">ここにファイルをドラッグ、または <button class="sub" id="bPick">ファイルを選ぶ</button><input type="file" id="file" accept=".xlsx,.xlsm,.csv,.txt" class="hide"><div class="meta" style="margin-top:8px">見出し: Entry No. / Registration No. / Name Male / Name Female(Heat列は任意)</div></div>
+      <div id="prev"></div>
+    </div>
+    <div class="card"><h2>現在登録されている出場者 <span class="meta" id="entCnt"></span></h2><div id="entTbl"></div></div>
+    <div class="card"><h2>このセクションの削除</h2><div class="meta">まだラウンドを始めていないセクションだけ削除できます。</div><div class="row"><button class="dng" id="secDel">このセクションを削除</button></div></div>
+  </section>
+
+  <section id="t-judge" class="hide">
+    <div class="card">
+      <h2>審査員</h2>
+      <label class="f">審査員の名前(「、」区切り。審査員端末で選ぶ名前になります)</label>
+      <div class="row" style="margin-top:0"><input type="text" id="jIn" style="flex:1"><button class="pri" id="jSave">保存</button></div>
+      <div class="meta" id="jNote"></div>
+      <div id="jTbl" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>セクションごとの審査員の割り当て</h2>
+      <div class="meta">マスをクリックすると、そのセクションに出る審査員になります。進行中のラウンドの審査員は、開始時のまま変わりません(次のラウンドから反映)。</div>
+      <div id="pmx" style="margin-top:8px;overflow:auto"></div><div id="pwarn" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><h2>審査員端末で開くURL</h2><div id="urls" class="big"></div></div>
+  </section>
+
+  <section id="t-backup" class="hide">
+    <div class="card">
+      <h2>NASへの自動バックアップ</h2>
+      <div class="meta">採点データ(出場者・提出内容・操作ログ)を、変更があるたびに自動でNASへコピーします。NASが繋がらなくても採点は止まりません(繋がり次第、続けて保存します)。</div>
+      <label class="f">バックアップ先フォルダ(例: \\NAS\share\scoring または Z:\scoring)。空欄で保存すると無効になります</label>
+      <div class="row" style="margin-top:0"><input type="text" id="bkIn" style="flex:1" placeholder="\\NAS\share\scoring"><button class="pri" id="bkSave">保存して確認</button><button class="sub" id="bkNow">今すぐバックアップ</button></div>
+      <div id="bkStat"></div>
+      <div class="meta">保存先には「latest」(最新の状態を上書き)と「history」(節目ごと・10分ごとの履歴)ができます。復元するときは latest の3ファイルを中央PCの state.json と data フォルダに戻します。</div>
+    </div>
+  </section>
+
+  <section id="t-hist" class="hide"><div class="card"><h2>終了したラウンド</h2><div id="hist"></div></div></section>
+</main>
+<footer style="margin:24px 0 12px;text-align:center;font-size:12px;opacity:.7">採点集計システム — AGPL-3.0-or-later / <a href="https://github.com/Jumbo-TM/saiten-kanri">ソースコード(Source code)</a></footer>
+<div class="ovl" id="ovl"><div class="modal"><h3 id="mT"></h3><div class="body" id="mB"></div><div class="row" id="mBtn"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>/* QR Code Generator (c) Kazuhiko Arase, MIT License */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(o*r,n*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let S = null, parsed = null, tab = null, formReady = false, prevHadRound = null, pin = '', curSec = null, ovView = false;
+try { pin = sessionStorage.getItem('pin') || ''; curSec = sessionStorage.getItem('sec') || null; } catch (e) {}
+const setSec = (id) => { curSec = id; try { sessionStorage.setItem('sec', id || ''); } catch (e) {} };
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = 'none'), 2600); }
+const tm = (iso) => new Date(iso).toLocaleTimeString('ja-JP', { hour12: false });
+const dt = (iso) => new Date(iso).toLocaleString('ja-JP', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+async function api(path, body) {
+  if (body === undefined) { if (curSec && /\/status$/.test(path)) path += '?sec=' + encodeURIComponent(curSec); }
+  else if (body && typeof body === 'object' && body.sectionId === undefined && curSec) body = Object.assign({ sectionId: curSec }, body);
+  const opt = { headers: { 'X-Admin-Pin': pin } };
+  if (body !== undefined) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  if (r.status === 403 && !api.asked) {
+    api.asked = true; const p = prompt('運営PINを入力してください'); api.asked = false;
+    if (p) { pin = p; try { sessionStorage.setItem('pin', p); } catch (e) {} return api(path, body); }
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'HTTP ' + r.status); e.data = j; e.status = r.status; throw e; }
+  return j;
+}
+async function act(path, body, okMsg) { try { S = await api(path, body); renderAll(); if (okMsg) toast(okMsg); return true; } catch (e) { alert(e.message); return false; } }
+
+// ===== 数値リスト =====
+function parseNums(s) {
+  const nums = [], bad = [];
+  String(s).split(/[,\s、，]+/).filter(Boolean).forEach((t) => {
+    const m = /^(\d+)(?:[-~〜ー－](\d+))?$/.exec(t);
+    if (!m) { bad.push(t); return; }
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    if (b < a || b - a > 999) { bad.push(t); return; }
+    for (let i = a; i <= b; i++) nums.push(i);
+  });
+  return { nums, bad };
+}
+function compress(a) {
+  const s = [...a].sort((x, y) => x - y), out = [];
+  for (let i = 0; i < s.length;) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; out.push(j > i ? s[i] + '-' + s[j] : '' + s[i]); i = j + 1; }
+  return out.join(', ');
+}
+const splitHeats = (nums, k) => { const n = nums.length, base = Math.floor(n / k), ex = n % k, out = []; let p = 0; for (let i = 0; i < k; i++) { const sz = base + (i < ex ? 1 : 0); out.push(nums.slice(p, p + sz)); p += sz; } return out; };
+
+// ===== 描画 =====
+function showTab(t) { tab = t; document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); ['round', 'entry', 'judge', 'hist', 'backup'].forEach((x) => $('t-' + x).classList.toggle('hide', x !== t)); $('secTabs').classList.toggle('hide', t === 'judge' || t === 'backup'); }
+function qrSvg(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ''; } }
+let urlsShown = null;
+function renderUrls() { // 審査員端末で開くURLと、その横にQRコード(URLが変わったときだけ描き直す)
+  const key = JSON.stringify(S.urls); if (key === urlsShown) return; urlsShown = key;
+  $('urls').innerHTML = S.urls.length
+    ? S.urls.map((u) => `<div class="urlrow"><div class="qr">${qrSvg(u)}</div><div>${esc(u)}</div></div>`).join('') + '<div class="meta">審査員端末のカメラ(QRコード読み取り)で開けます。複数あるときは、端末がつながっているネットワーク側を使います。</div>'
+    : '<span class="meta">ネットワークに接続されていません</span>';
+}
+function renderAll() {
+  const e = S.event;
+  $('evt').textContent = e ? [e.competition, e.category, e.section].filter(Boolean).join(' / ') + `(${S.entries.length}組)` : S.sections.length ? '(このセクションは出場者未登録)' : '(セクションなし)';
+  if (!S.branchOut) ovView = false;
+  renderSecTabs(); renderSubTabs(); renderBranch(); renderOverall();
+  $('noEvent').classList.toggle('hide', !!e);
+  renderActive(); renderJudges(); renderMatrix(); renderEntries(); renderHist(); renderResults(); renderBackup(); renderHeat(); renderWdAsk();
+  renderUrls();
+  const show = !!e && !S.round && !S.branchOut;
+  $('newround').classList.toggle('hide', !show);
+  if (show && (!formReady || prevHadRound)) initForm(); else if (show) syncFormFromTable();
+  prevHadRound = !!S.round;
+  if (tab === null) showTab(e ? 'round' : 'entry');
+}
+function seenHtml(ms) {
+  if (ms == null) return '<span class="dot r"></span>通信なし';
+  const s = Math.round(ms / 1000);
+  return `<span class="dot ${s < 10 ? 'g' : s < 30 ? 'y' : 'r'}"></span>${s < 10 ? 'OK' : s + '秒前'}`;
+}
+function renderActive() {
+  const r = S.round, el = $('active');
+  if (!r) { setHtml(el, ''); return; }
+  const rjs = r.judges || S.panel, tot = rjs.length * r.dances.length; let got = 0;
+  rjs.forEach((j) => r.dances.forEach((d) => { if (S.submissions[j] && S.submissions[j][d]) got++; }));
+  const head = r.type === 'check' ? `チェック法 / ${r.couples.length}組 → ${r.required}組通過 / ${r.heats.length}ヒート` : `順位法 / ${r.couples.length}組`;
+  let h = `<div class="card"><h2>進行中: ${esc(r.name)} <span class="meta">${head}</span></h2>`;
+  h += `<div class="row"><span class="big">提出 ${got} / ${tot}</span><span class="meta">開始 ${tm(r.startedAt)}</span></div>`;
+  if (got === tot) h += '<div class="box ok">全員の提出が揃いました。内容を確認して「ラウンドを終了」できます。</div>';
+  h += '<table class="t"><thead><tr><th>審査員</th><th>端末の通信</th>' + r.dances.map((d) => `<th>${esc(d)}</th>`).join('') + '</tr></thead><tbody>';
+  rjs.forEach((j) => {
+    h += `<tr><td><b>${esc(j)}</b></td><td>${seenHtml(S.seenAgo[j])}</td>`;
+    r.dances.forEach((d) => { const s = S.submissions[j] && S.submissions[j][d]; h += '<td>' + (s ? `<span class="cell ok${s.editedByAdmin ? ' ed' : ''}" data-j="${esc(j)}" data-d="${esc(d)}"${s.editedByAdmin ? ' title="運営が修正した提出です"' : ''}>${s.editedByAdmin ? '✎ ' : '✓ '}${tm(s.receivedAt)}</span>` : `<span class="cell no" data-j="${esc(j)}" data-d="${esc(d)}" title="クリックすると運営が代わりに入力できます">未提出</span>`) + '</td>'; });
+    h += '</tr>';
+  });
+  h += '</tbody></table><div class="meta" style="margin-top:6px">✓の欄をクリック → 提出内容の確認・「内容を修正」・「差し戻し」。未提出の欄をクリック → 運営が代わりに入力(代理入力)できます。✎は運営が修正した提出です。</div>';
+  const nMiss = tot - got;
+  if (nMiss > 0 && got > 0) h += `<div class="box warn">未提出が ${nMiss} 件あります。このまま「ラウンドを終了」すると、未提出分は集計に入らず、結果は<b>暫定扱い</b>になります(印刷にも警告が出ます)。</div>`;
+  h += `<div class="row" style="margin-top:14px"><button class="pri" id="bClose">ラウンドを終了</button>${got === 0 ? '<button class="dng" id="bCancel">開始を取り消す</button>' : ''}</div></div>`;
+  setHtml(el, h);
+}
+function renderJudges() {
+  const inp = $('jIn'); if (document.activeElement !== inp && !inp.dataset.dirty) inp.value = S.judges.join('、');
+  const n = S.judges.length;
+  $('jNote').textContent = `審査員 ${n}人 / 過半数 ${Math.floor(n / 2) + 1}人` + (n % 2 === 0 ? '(偶数です。奇数が基本です)' : '') + '(名簿。セクションごとの人数は下の割り当て表で確認)' + (anyActive() ? ' ※進行中のラウンドがある間は名簿を変更できません' : '');
+  $('jSave').disabled = anyActive();
+  setHtml($('jTbl'), '<table class="t"><thead><tr><th>審査員</th><th>端末の通信</th></tr></thead><tbody>' + S.judges.map((j) => `<tr><td>${esc(j)}</td><td>${seenHtml(S.seenAgo[j])}</td></tr>`).join('') + '</tbody></table>');
+}
+const anyActive = () => S.sections.some((x) => x.state === 'active');
+const DOTC = { active: '#1d9e75', done: '#4f7cff', ready: '#999', empty: '#ccc' };
+function secLabel(x) { return x.state === 'active' ? `${x.roundName} ${x.done}/${x.all}` : x.state === 'done' ? `${x.roundName} 終了` : x.state === 'ready' ? '(ラウンド未開始)' : '(出場者未登録)'; }
+const parentOf = () => { const c = S.sections.find((x) => x.id === curSec); return c && c.branch ? c.branch.sectionId : curSec; };
+function renderSecTabs() {
+  const pid = parentOf();
+  setHtml($('secTabs'), S.sections.filter((x) => !x.branch).map((x) => `<div class="stab${x.id === pid ? ' on' : ''}" data-sec="${esc(x.id)}"><b>${esc(x.name || '新しいセクション')}</b><span><i class="dot" style="background:${x.kids ? '#1a56db' : DOTC[x.state]}"></i>${x.kids ? `分岐済み(子 ${x.kids.length}つ)` : esc(secLabel(x))}</span></div>`).join('') + '<div class="stab add" id="secAdd"><b>＋</b><span>追加</span></div>');
+}
+function renderSubTabs() {
+  const el = $('subTabs'), par = S.sections.find((x) => x.id === parentOf());
+  if (!par || !par.kids) { el.classList.add('hide'); setHtml(el, ''); return; }
+  el.classList.remove('hide');
+  const k0 = par.kids.length && S.sections.find((x) => x.id === par.kids[0].id), rn = k0 && k0.branch ? k0.branch.roundName : '', parLbl = rn ? `親(予選〜${rn})` : '親(分岐前)';
+  setHtml(el, `<span class="l">${esc(par.name)}</span><span class="sbt par${curSec === par.id && !ovView ? ' on' : ''}" data-sec="${esc(par.id)}">${esc(parLbl)}</span>` + par.kids.map((k) => `<span class="sbt${curSec === k.id ? ' on' : ''}" data-sec="${esc(k.id)}" title="${esc(k.dance)}"><i class="dot" style="background:${DOTC[k.state]}"></i>${esc(k.abbr)}</span>`).join('') + `<span class="sbt${ovView && curSec === par.id ? ' on' : ''}" data-ov="1" style="margin-left:8px" title="親と全種目の結果から出す総合成績">最終結果</span>`);
+}
+$('subTabs').onclick = async (e) => {
+  if (e.target.closest('[data-ov]')) { const pid = parentOf(); if (curSec !== pid) await switchSec(pid); ovView = true; renderAll(); return; }
+  const t = e.target.closest('[data-sec]'); if (!t) return;
+  if (t.dataset.sec === curSec) { if (ovView) { ovView = false; renderAll(); } return; }
+  switchSec(t.dataset.sec);
+};
+async function switchSec(id) {
+  if (id === curSec) return;
+  ovView = false; setSec(id); formReady = false; prevHadRound = null; parsed = null; $('prev').innerHTML = ''; openRes.clear(); S = null; await refresh();
+}
+$('secTabs').onclick = async (e) => {
+  const t = e.target.closest('[data-sec]'); if (t) return switchSec(t.dataset.sec);
+  if (e.target.closest('#secAdd')) {
+    try { S = await api('/api/admin/section/add', {}); setSec(S.cur); formReady = false; prevHadRound = null; parsed = null; $('prev').innerHTML = ''; renderAll(); showTab('entry'); toast('セクションを追加しました。出場者のExcelを読み込んでください'); }
+    catch (er) { alert(er.message); }
+  }
+};
+$('secDel').onclick = async () => {
+  const cur = S.sections.find((x) => x.id === curSec); if (!cur) return;
+  if (!confirm(`「${cur.name || '新しいセクション'}」を削除します。よろしいですか?`)) return;
+  try { S = await api('/api/admin/section/remove', {}); setSec(S.cur); formReady = false; prevHadRound = null; renderAll(); showTab('round'); toast('削除しました'); } catch (er) { alert(er.message); }
+};
+// 審査員の割り当て表(名簿 × セクション)。進行中のセクション同士で同じ審査員が重なっているマスは赤
+function renderMatrix() {
+  const act = S.sections.filter((x) => x.state === 'active'), cnt = (j) => act.filter((x) => x.roundJudges.includes(j)).length, over = (j) => cnt(j) > 1;
+  let h = '<table class="t pm"><thead><tr><th>審査員</th>' + S.sections.map((x) => `<th>${esc(x.name || '新しいセクション')}<br><span class="meta" style="font-weight:400">${esc(x.state === 'active' ? '進行中' : x.state === 'done' ? '終了' : x.state === 'ready' ? '準備中' : '未登録')}・${x.panel.length}人</span></th>`).join('') + '</tr></thead><tbody>';
+  S.judges.forEach((j) => {
+    h += `<tr><td><b>${esc(j)}</b></td>` + S.sections.map((x) => {
+      const on = x.panel.includes(j), cf = x.state === 'active' && x.roundJudges.includes(j) && over(j);
+      return `<td><span class="cb${cf ? ' cf' : on ? ' on' : ''}" data-s="${esc(x.id)}" data-j="${esc(j)}"${cf ? ' title="進行中のラウンドには開始時の審査員として入っています(別のセクションとも重なっています)"' : ''}>${on ? '✓' : cf ? '!' : ''}</span></td>`;
+    }).join('') + '</tr>';
+  });
+  setHtml($('pmx'), h + '</tbody></table>');
+  const c = S.judges.filter(over);
+  setHtml($('pwarn'), c.length ? `<div class="box warn"><b>警告:</b> 審査員 ${c.map(esc).join('・')} は、同時に進行中の2つ以上のセクションに割り当てられています(赤いマス)。</div>` : '<div class="box ok">進行中のセクション間で、審査員の重なりはありません。</div>');
+}
+$('pmx').onclick = async (e) => {
+  const c = e.target.closest('.cb'); if (!c) return;
+  const x = S.sections.find((q) => q.id === c.dataset.s), j = c.dataset.j; if (!x) return;
+  const js = x.panel.includes(j) ? x.panel.filter((y) => y !== j) : x.panel.concat(j);
+  try { await api('/api/admin/panel', { sectionId: x.id, judges: js }); await refresh(); } catch (er) { alert(er.message); }
+};
+function renderEntries() {
+  const cs = S.sections.find((x) => x.id === curSec); $('secDel').disabled = !cs || !cs.canRemove;
+  $('entCnt').textContent = S.event ? `${S.entries.length}組 / ${S.event.source || ''}` : '';
+  if (!S.entries.length) { setHtml($('entTbl'), '<span class="meta">未登録</span>'); return; }
+  const heat = S.entries.some((e) => e.heat);
+  const base = !S.branchOut && !S.branchFrom && !S.round && !S.rounds.length;
+  const ft = ((S.heatPlan && S.heatPlan.tables) || []).find((t) => t.key === 'first'), locked = base && !!(ft && ft.confirmed);
+  setHtml($('entTbl'), (locked ? '<div class="box warn">第1次予選のヒート表が確定しているため、欠場は変更できません。変更するには、ヒート表の「案に戻して直す」で確定を解除してください。</div>' : '') + entTable(S.entries, heat, base, locked));
+}
+$('entTbl').onchange = async (e) => {
+  const b = e.target.closest('[data-abs]'); if (!b) return;
+  try { S = await api('/api/admin/entry/absent', { no: Number(b.dataset.abs), absent: b.checked }); renderAll(); } catch (er) { alert(er.message); renderAll(); }
+};
+function entTable(list, heat, canAbs, locked) {
+  const sd = list.some((e) => e.seed), ab = list.some((e) => e.absent) || !!canAbs;
+  return '<div style="max-height:420px;overflow:auto"><table class="t"><thead><tr><th>背番号</th><th>登録No.</th><th>男性</th><th>女性</th>' + (heat ? '<th>ヒート</th>' : '') + (sd ? '<th>シード</th>' : '') + (ab ? '<th>欠場</th>' : '') + '</tr></thead><tbody>' +
+    list.map((e) => `<tr${e.absent ? ' style="opacity:.55"' : ''}><td><b>${e.no}</b></td><td>${esc(e.reg)}</td><td>${esc(e.male)}</td><td>${esc(e.female)}</td>${heat ? `<td>${e.heat || ''}</td>` : ''}${sd ? `<td>${e.seed ? (e.seed <= 2 ? '1回目' : '1〜' + (e.seed - 1) + '回目') + 'をスキップ' : ''}</td>` : ''}${ab ? `<td>${canAbs ? `<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-abs="${e.no}"${e.absent ? ' checked' : ''}${locked ? ' disabled' : ''}> ${e.absent ? '<span class="tag y">欠場</span>' : '出場'}</label>` : e.absent ? '<span class="tag y">欠場</span>' : ''}${e.absent && e.seed ? ' <span class="meta">(シードも付いていますが、欠場を優先します)</span>' : ''}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
+}
+function renderHist() {
+  if (!S.rounds.length) { $('hist').innerHTML = '<span class="meta">まだありません</span>'; return; }
+  setHtml($('hist'), '<table class="t"><thead><tr><th>#</th><th>ラウンド</th><th>方式</th><th>参加</th><th>通過予定</th><th>種目</th><th>提出</th><th>開始</th><th>終了</th></tr></thead><tbody>' +
+    S.rounds.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.type === 'check' ? 'チェック法' : '順位法'}</td><td>${(r.couples || []).length}組</td><td>${r.required || '-'}</td><td>${r.dances.length}</td><td>${r.forced || r.submitted < r.expected ? `<span class="tag y">⚠ ${r.submitted}/${r.expected} 未提出あり</span>` : `${r.submitted}/${r.expected}`}</td><td>${dt(r.startedAt)}</td><td>${dt(r.closedAt)}</td></tr>`).join('') + '</tbody></table>' +
+    '<h3 style="margin-top:20px">各ラウンドの結果</h3>' + S.rounds.filter((r) => !r.tiebreak).map((r) => `<details class="res" data-rid="${esc(r.id)}"${openRes.has(r.id) ? ' open' : ''}><summary>${esc(r.name)}</summary>${resultHtml(r)}</details>`).join(''));
+}
+
+// ===== バックアップ =====
+function bkText(b) {
+  if (!b || !b.dir) return { cls: 'meta', t: 'バックアップ未設定' };
+  if (b.lastError) return { cls: 'bad', t: 'バックアップ失敗(NASを確認してください)' };
+  return b.lastOkAt ? { cls: 'meta', t: 'バックアップ ' + tm(b.lastOkAt) } : { cls: 'meta', t: 'バックアップ準備中' };
+}
+function renderBackup() {
+  const b = S.backup || {}, inp = $('bkIn');
+  if (document.activeElement !== inp && !inp.dataset.dirty) inp.value = b.dir || '';
+  $('bkNow').disabled = !b.dir;
+  let h = '';
+  if (!b.dir) h = '<div class="box warn">バックアップ先が未設定です。NASの共有フォルダを入力して「保存して確認」を押してください。</div>';
+  else {
+    if (b.lastError) h += `<div class="box err"><b>バックアップに失敗しています</b>(${dt(b.lastErrorAt)}): ${esc(b.lastError)}<br>採点は続けられます。NASの電源・無線LAN接続を確認してください。繋がり次第、自動で保存し直します。</div>`;
+    if (b.lastOkAt) h += `<div class="box ${b.lastError || b.dirty ? 'warn' : 'ok'}">最後に保存できた時刻: <b>${tm(b.lastOkAt)}</b>(${b.lastFiles}ファイル)${b.dirty && !b.lastError ? ' / 新しい変更を保存中…' : ''}　履歴の保存回数(この起動中): ${b.snapshots}</div>`;
+    else if (!b.lastError) h += '<div class="box info">保存しています…</div>';
+  }
+  setHtml($('bkStat'), h);
+}
+$('bkIn').oninput = () => ($('bkIn').dataset.dirty = '1');
+$('bkSave').onclick = async () => { if (await act('/api/admin/backup/config', { dir: $('bkIn').value }, '保存しました')) delete $('bkIn').dataset.dirty; };
+$('bkNow').onclick = async () => { if (await act('/api/admin/backup/now', {}, 'バックアップしました') && S.backup.lastError) alert('バックアップに失敗しました: ' + S.backup.lastError); };
+
+// ===== 新ラウンドのフォーム =====
+const ftype = () => document.querySelector('input[name=fType]:checked').value;
+function initForm() {
+  formReady = true;
+  const last = lastMain(), all = S.entries.filter((e) => !(e.seed >= 2) && !(S.firstWd || []).includes(e.no)).map((e) => e.no);
+  $('fName').value = S.branchFrom && !last ? S.branchFrom.firstRound : '';
+  document.querySelector('input[name=fType][value=check]').checked = true;
+  $('fCouples').value = compress(carryNext(last) || (last && last.couples && last.couples.length ? last.couples : all));
+  $('fDances').value = (last ? last.dances : S.event.dances).join('、');
+  $('fReq').value = '';
+  useTable = true;
+  const tt = tableForForm(parseNums($('fCouples').value).nums.filter((x, i, a) => a.indexOf(x) === i));
+  if (tt) { $('fHeatN').value = tt.heats.length; $('fHeatMax').value = S.heatPlan.limit; $('fHeats').value = tt.heats.map(compress).join('\n'); }
+  else {
+    useTable = false;
+    const useExcel = !last && S.entries.length && S.entries.every((e) => e.heat);
+    if (useExcel) {
+      const g = {}; S.entries.forEach((e) => (g[e.heat] = g[e.heat] || []).push(e.no));
+      const ks = Object.keys(g).map(Number).sort((a, b) => a - b);
+      $('fHeatN').value = ks.length; $('fHeats').value = ks.map((k) => compress(g[k])).join('\n');
+    } else {
+      // 第1ラウンドは「上限人数」、2ラウンド目以降は「ヒート数(前ラウンドの半分。奇数は切り上げ)」を初期選択
+      const lastH = last && last.heats ? Math.ceil(last.heats.length / 2) : 2;
+      document.querySelector(`input[name=fHM][value=${last ? 'count' : 'max'}]`).checked = true;
+      $('fHeatMax').value = S.heatPlan ? S.heatPlan.limit : 12; $('fHeatN').value = lastH; autoHeats();
+    }
+  }
+  onForm();
+}
+let useTable = false;
+const sameNums = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+function tableForForm(nums) { // 開始フォームの参加組が、いまのヒート表(次のラウンド用)の対象と同じなら、そのヒート表を返す
+  const t = curTable(); const n = nums.slice().sort((a, b) => a - b);
+  return t && !t.waiting && t.kind === 'heat' && sameNums(t.couples, n) ? t : null;
+}
+function syncFormFromTable() { // ヒート表を編集したら、(手で書き換えていなければ)開始フォームにも反映する
+  if (!useTable || !formReady) return;
+  const tt = tableForForm([...new Set(parseNums($('fCouples').value).nums)]); if (!tt) return;
+  const v = tt.heats.map(compress).join('\n'); if ($('fHeats').value !== v) { $('fHeats').value = v; $('fHeatN').value = tt.heats.length; onForm(); }
+}
+function autoHeats() {
+  const nums = [...new Set(parseNums($('fCouples').value).nums)].sort((a, b) => a - b), mode = document.querySelector('input[name=fHM]:checked').value;
+  const tt = useTable && tableForForm(nums);
+  if (tt) { $('fHeats').value = tt.heats.map(compress).join('\n'); $('fHeatN').value = tt.heats.length; return; }
+  useTable = false;
+  $('hmMax').classList.toggle('hide', mode !== 'max'); $('hmCnt').classList.toggle('hide', mode !== 'count');
+  const k = mode === 'max' ? Math.ceil(nums.length / Math.max(1, +$('fHeatMax').value || (S.heatPlan ? S.heatPlan.limit : 12))) : +$('fHeatN').value || 1;
+  $('fHeats').value = splitHeats(nums, Math.max(1, Math.min(k, Math.max(nums.length, 1)))).map(compress).join('\n');
+}
+function readForm() {
+  const errs = [], warns = [], name = $('fName').value.trim(), type = ftype();
+  if (!name) errs.push('ラウンド名を入力してください');
+  const pc = parseNums($('fCouples').value), known = new Set(S.entries.map((e) => e.no));
+  if (pc.bad.length) errs.push('参加する背番号に読み取れない記述があります: ' + pc.bad.join(' '));
+  const couples = [...new Set(pc.nums)].sort((a, b) => a - b), unk = couples.filter((n) => !known.has(n));
+  if (unk.length) errs.push('登録されていない背番号: ' + unk.join(', '));
+  if (couples.length < 2) errs.push('参加組は2組以上必要です');
+  { // シード: 参加するラウンドより前には入れられない / 参加するはずのシードが抜けていれば注意
+    const no = nextRoundNo(), early = S.entries.filter((e) => e.seed > no && couples.includes(e.no)), due = S.entries.filter((e) => e.seed && e.seed <= no && !couples.includes(e.no));
+    if (early.length) errs.push(`シードの組は指定のラウンドから参加です(このラウンドは${no}番目): ` + early.map((e) => `${e.no}番(${e.seed}番目から)`).join('、'));
+    const notYet = S.entries.filter((e) => e.seed > no);
+    if (ftype() === 'rank' && notYet.length) warns.push(`シード(${notYet.map((e) => e.no + '番').join('、')})は、決勝までに参加するラウンドがありません。スキップの設定が大会の構成より多い可能性があります`);
+    const dueNow = due.filter((e) => e.seed === no);
+    if (dueNow.length) warns.push(`このラウンドから参加のシード(${dueNow.map((e) => e.no + '番').join('、')})が参加組に入っていません`);
+  }
+  const dances = [...new Set($('fDances').value.split(/[,、，\n]+/).map((s) => s.trim()).filter(Boolean))];
+  if (!dances.length) errs.push('種目を入力してください');
+  const payload = { name, type, couples, dances }; let info = '';
+  if (type === 'check') {
+    const raw = $('fReq').value, req = Number(raw);
+    if (!raw || !Number.isInteger(req) || req < 1) errs.push('通過予定組数は1以上の整数で入力してください');
+    const heats = []; $('fHeats').value.split('\n').map((s) => s.trim()).filter(Boolean).forEach((l, i) => {
+      const p = parseNums(l); if (p.bad.length) errs.push(`ヒート${i + 1}に読み取れない記述があります: ${p.bad.join(' ')}`);
+      heats.push([...new Set(p.nums)].sort((a, b) => a - b));
+    });
+    const flat = [].concat(...heats), dup = [...new Set(flat.filter((x, i) => flat.indexOf(x) !== i))];
+    const miss = couples.filter((c) => !flat.includes(c)), extra = flat.filter((x) => !couples.includes(x));
+    if (!heats.length) errs.push('ヒートがありません');
+    if (dup.length) errs.push('複数のヒートに入っている背番号: ' + dup.join(', '));
+    if (miss.length) errs.push('ヒートに割り当てられていない背番号: ' + miss.join(', '));
+    if (extra.length) errs.push('参加しない背番号がヒートに入っています: ' + extra.join(', '));
+    if (heats.some((h) => h.length > 20)) warns.push('20組を超えるヒートがあります');
+    if (heats.length) info = heats.map((h, i) => `ヒート${i + 1}: ${h.length}組`).join(' / ') + (req > 0 ? `　→ 審査員画面の平均は 1ヒートあたり ${(Math.round(req / heats.length * 10) / 10)} 組` : '');
+    payload.required = Math.min(req, couples.length); payload.heats = heats; payload.allPass = req >= couples.length;
+  } else if (couples.length > 8) warns.push(`決勝は最大8組が目安です(現在${couples.length}組)。それ以上は同点決勝になります`);
+  return { errs, warns, info, payload };
+}
+function onForm() {
+  const t = ftype(); $('checkBox').classList.toggle('hide', t !== 'check');
+  const n = new Set(parseNums($('fCouples').value).nums).size; $('fCnt').textContent = `(${n}組)`;
+  const f = readForm();
+  const tu = useTable && tableForForm([...new Set(parseNums($('fCouples').value).nums)]);
+  $('fMsg').innerHTML = (tu ? `<div class="box ${tu.confirmed ? 'ok' : 'warn'}">ヒート表(${tu.confirmed ? '確定済み' : '<b>案・未確定</b>'})のヒート分けを使います。変えるときは上の「ヒート表」で直してください。</div>` : '') + (f.info ? `<div class="box info">${esc(f.info)}</div>` : '') + f.warns.map((w) => `<div class="box warn">${esc(w)}</div>`).join('') + f.errs.map((w) => `<div class="box err">${esc(w)}</div>`).join('');
+  $('bStart').disabled = f.errs.length > 0;
+}
+
+// ===== イベント =====
+$('tabs').onclick = (e) => { if (e.target.dataset.t) showTab(e.target.dataset.t); };
+document.querySelectorAll('[data-pn]').forEach((b) => (b.onclick = () => { $('fName').value = b.dataset.pn; document.querySelector(`input[name=fType][value=${b.dataset.pt}]`).checked = true; onForm(); }));
+document.querySelectorAll('input[name=fType]').forEach((r) => (r.onchange = onForm));
+['fName', 'fCouples', 'fDances', 'fReq'].forEach((id) => ($(id).oninput = onForm));
+$('fHeats').oninput = () => { useTable = false; onForm(); };
+$('fCouples').addEventListener('input', () => { if (ftype() === 'check') { autoHeats(); onForm(); } });
+$('fHeatN').oninput = $('fHeatMax').oninput = () => { useTable = false; autoHeats(); onForm(); };
+document.querySelectorAll('input[name=fHM]').forEach((r) => (r.onchange = () => { useTable = false; autoHeats(); onForm(); }));
+$('bAuto').onclick = () => { useTable = false; autoHeats(); onForm(); };
+$('bAll').onclick = () => { $('fCouples').value = compress(S.entries.filter((e) => !(e.seed > nextRoundNo())).map((e) => e.no)); $('fCouples').dispatchEvent(new Event('input')); };
+$('bPrev').onclick = () => { const l = lastMain(); if (!l) return toast('前のラウンドがありません'); const a = carryNext(l); if (!a) return toast('通過者が未確定です(境目の同点の扱いを決めてください)'); $('fCouples').value = compress(a); useTable = true; $('fCouples').dispatchEvent(new Event('input')); };
+$('bStd').onclick = () => { $('fDances').value = 'ワルツ、タンゴ、ヴィニーズワルツ、スローフォックストロット、クイックステップ'; onForm(); };
+$('bLat').onclick = () => { $('fDances').value = 'チャチャチャ、サンバ、ルンバ、パソドブレ、ジャイブ'; onForm(); };
+$('bStart').onclick = async () => {
+  const f = readForm(); if (f.errs.length) return;
+  const cs = S.sections.find((x) => x.id === curSec), p = f.payload, desc = p.type === 'check' ? `チェック法 ${p.couples.length}組 → ${p.required}組通過 / ${p.heats.length}ヒート` : `順位法 ${p.couples.length}組`;
+  if (p.type === 'check' && p.allPass && !confirm(`⚠ 通過予定組数が参加組数(${p.couples.length}組)と同じか、それ以上です。\n全員が通過し、このラウンドでの落選はありません(通過予定組数は参加組数と同じ${p.couples.length}組として扱います)。\n\nOK = このまま進める\nキャンセル = 入力に戻る`)) return;
+  if (p.type === 'check') {
+    const lim = S.heatPlan ? S.heatPlan.limit : 12, ov = p.heats.map((h, i) => (h.length > lim ? `ヒート${i + 1}(${h.length}組)` : null)).filter(Boolean);
+    if (ov.length && !confirm(`${ov.join('、')} が、1ヒートの上限${lim}組を超えています。\nこのまま開始しますか?(いいえ = ヒート分けを直す)`)) return;
+    const tt = tableForForm(p.couples);
+    if (tt && tt.confirmed && JSON.stringify(tt.heats) !== JSON.stringify(p.heats) && !confirm('掲示済みの(確定した)ヒート表と、ヒート分けが違います。\nこのまま開始すると、ヒート表も開始したヒート分けに置き換わります。よろしいですか?')) return;
+  }
+  if (!confirm(`${cs && cs.name ? '【' + cs.name + '】\n' : ''}「${p.name}」を開始します。\n${desc}\n種目: ${p.dances.join('、')}\n審査員(${S.panel.length}人): ${S.panel.join('、')}\n\nよろしいですか?(開始すると審査員の画面がすぐ切り替わります)`)) return;
+  startRound(p, false);
+};
+async function startRound(p, force) {
+  try { S = await api('/api/admin/round/start', Object.assign({}, p, force ? { force: true } : {}, p.allPass ? { allPassOk: true } : {})); renderAll(); toast('ラウンドを開始しました'); showTab('round'); }
+  catch (e) {
+    if (e.data && e.data.error === 'overlap') {
+      const t = e.data.overlaps.map((o) => `・審査員 ${o.judges.join('・')} は「${o.sectionName}」の「${o.roundName}」(進行中)にも割り当てられています`).join('\n');
+      if (confirm(`⚠ 別のセクションで進行中のラウンドと、審査員が重なっています。\n${t}\n\n先に、そのセクションのラウンドを終了するか、審査員の割り当てを確認してください。\n\nOK = それでも開始する\nキャンセル = 割り当てを確認する`)) return startRound(p, true);
+      showTab('judge');
+    } else alert(e.message);
+  }
+}
+$('active').onclick = async (e) => {
+  const c = e.target.closest('.cell.ok');
+  if (c) return openDetail(c.dataset.j, c.dataset.d);
+  const cn = e.target.closest('.cell.no');
+  if (cn) return openEdit(cn.dataset.j, cn.dataset.d);
+  if (e.target.id === 'bClose') {
+    try { S = await api('/api/admin/round/close', {}); renderAll(); toast('ラウンドを終了しました'); }
+    catch (er) {
+      if (er.data && er.data.error === 'incomplete') {
+        const m = er.data.missing.map((x) => `${x.judge}:${x.dance}`).join('、'), r0 = S.round;
+        let extra = '';
+        if (r0 && r0.type === 'rank') { // 種目ごとの有効な審査員数が偶数になるときは、あわせて知らせる
+          const ev = r0.dances.filter((d) => { const n = (r0.judges || S.panel).length - er.data.missing.filter((x) => x.dance === d).length; return n > 0 && n % 2 === 0; });
+          if (ev.length) extra = `\n\n※ 審査員数が偶数になる種目があります: ${ev.join('、')}(過半数の扱いに注意)`;
+        }
+        if (confirm(`⚠ 未提出があります(${er.data.missing.length}件)。\n${m}\n\nこのまま終了すると、未提出分は集計に入らず、結果は「暫定」扱いになります。\n結果の画面と印刷に警告が出ます。${extra}\n\nこのまま終了しますか?\n(「キャンセル」で戻れば、代理入力や差し戻しができます)`)) await act('/api/admin/round/close', { force: true }, '未提出のまま終了しました(暫定)');
+      } else alert(er.message);
+    }
+  }
+  if (e.target.id === 'bCancel' && confirm('このラウンドの開始を取り消します。よろしいですか?')) await act('/api/admin/round/cancel', {}, '取り消しました');
+};
+function closeModal() { $('ovl').classList.remove('show'); document.querySelector('.modal').classList.remove('wide'); $('mB').style.fontSize = ''; }
+function openDetail(j, d) {
+  const s = S.submissions[j] && S.submissions[j][d]; if (!s) return;
+  document.querySelector('.modal').classList.remove('wide');
+  $('mT').textContent = `審査員 ${j} / ${d}(${tm(s.receivedAt)} 受信)`;
+  $('mB').innerHTML = (s.type === 'check'
+    ? `チェックした背番号(${s.marks.length}組):<br><b>${s.marks.slice().sort((a, b) => a - b).join('、')}</b>`
+    : Object.entries(s.ranks).sort((a, b) => a[1] - b[1]).map(([no, r]) => `${r}位 ${no}番`).join('<br>')) +
+    (s.editedByAdmin ? `<div class="meta" style="margin-top:8px">✎ 運営が修正した提出です(${tm(s.editedAt)})。修正前の内容は操作ログに残っています。</div>` : '');
+  $('mBtn').innerHTML = '<button class="sub" id="mClose">閉じる</button><button class="sub" id="mEdit">内容を修正</button><button class="dng" id="mRev">差し戻す</button>';
+  $('mClose').onclick = closeModal;
+  $('mEdit').onclick = () => openEdit(j, d);
+  $('mRev').onclick = async () => {
+    if (!confirm(`審査員 ${j} の「${d}」を差し戻します。\n審査員の端末では入力内容が残った状態で、修正して再送信できます。`)) return;
+    closeModal(); await act('/api/admin/revert', { judge: j, dance: d }, '差し戻しました');
+  };
+  $('ovl').classList.add('show');
+}
+// 提出内容の直接修正 / 未提出の代理入力(審査員の提出と同じ検証を、サーバー側でも行う)
+function openEdit(j, d) {
+  const r = S.round; if (!r) return;
+  const s = S.submissions[j] && S.submissions[j][d], body = $('mB');
+  document.querySelector('.modal').classList.add('wide');
+  $('mT').textContent = s ? `審査員 ${j} / ${d}:内容を修正` : `審査員 ${j} / ${d}:未提出(運営が代わりに入力)`;
+  body.innerHTML = ''; body.style.fontSize = '16px';
+  const note = document.createElement('div'); note.className = 'meta'; note.style.marginBottom = '8px';
+  note.textContent = s ? '修正して保存すると、審査員の提出が置き換わります(修正前の内容は操作ログに残ります)。' : '審査員の端末から送れないときなどに、運営が代わりに入力します。保存すると提出済みになります。';
+  body.appendChild(note);
+  const cnt = document.createElement('div'), saveBtn = document.createElement('button'); let getPayload, okNow;
+  saveBtn.className = 'pri'; saveBtn.textContent = '保存する'; saveBtn.id = 'mSave';
+  if (r.type === 'check') {
+    const on = new Set(s ? s.marks : []), btns = [];
+    r.heats.forEach((h, i) => {
+      const t = document.createElement('div'); t.className = 'meta'; t.textContent = `ヒート${i + 1}`; body.appendChild(t);
+      const g = document.createElement('div'); g.className = 'eg';
+      h.forEach((no) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'eb'; b.textContent = no; b.title = nm(no); b.dataset.no = no; b.onclick = () => { on.has(no) ? on.delete(no) : on.add(no); upd(); }; g.appendChild(b); btns.push(b); });
+      body.appendChild(g);
+    });
+    const upd = () => { btns.forEach((b) => b.classList.toggle('on', on.has(+b.dataset.no))); const n = on.size; cnt.className = 'ecnt ' + (n === r.required ? 'ok' : n > r.required ? 'ng' : ''); cnt.textContent = `チェック ${n} / ${r.required} 組` + (n === r.required ? '' : n > r.required ? `(${n - r.required}組多い)` : `(あと${r.required - n}組)`); saveBtn.disabled = n !== r.required; };
+    getPayload = () => ({ judge: j, dance: d, marks: [...on].sort((a, b) => a - b) });
+    okNow = () => `チェック ${on.size} 組:${[...on].sort((a, b) => a - b).join('、')}`;
+    body.appendChild(cnt); upd();
+  } else {
+    const val = {}; r.couples.forEach((c) => (val[c] = s ? s.ranks[c] : 0));
+    const tbl = document.createElement('table'); tbl.className = 'rk';
+    r.couples.forEach((c) => {
+      const tr = document.createElement('tr'); tr.dataset.no = c;
+      tr.innerHTML = `<td><b>${c}</b></td><td>${esc(nm(c))}</td><td></td>`;
+      const sel = document.createElement('select'); sel.innerHTML = '<option value="0">—</option>' + r.couples.map((_, i) => `<option value="${i + 1}"${val[c] === i + 1 ? ' selected' : ''}>${i + 1}位</option>`).join('');
+      sel.onchange = () => { val[c] = +sel.value; upd(); }; tr.children[2].appendChild(sel); tbl.appendChild(tr);
+    });
+    body.appendChild(tbl);
+    const upd = () => {
+      const used = {}; r.couples.forEach((c) => { if (val[c]) used[val[c]] = (used[val[c]] || 0) + 1; });
+      let dup = false; tbl.querySelectorAll('tr').forEach((tr) => { const v = val[tr.dataset.no], x = v && used[v] > 1; if (x) dup = true; tr.classList.toggle('dup', !!x); });
+      const k = r.couples.filter((c) => val[c]).length, ok = k === r.couples.length && !dup;
+      cnt.className = 'ecnt ' + (ok ? 'ok' : dup ? 'ng' : ''); cnt.textContent = dup ? '同じ順位が重複しています(赤い行)' : ok ? '全員に順位が付きました' : `順位が付いたのは ${k} / ${r.couples.length} 組`;
+      saveBtn.disabled = !ok;
+    };
+    getPayload = () => { const ranks = {}; r.couples.forEach((c) => (ranks[c] = val[c])); return { judge: j, dance: d, ranks }; };
+    okNow = () => r.couples.slice().sort((a, b) => val[a] - val[b]).map((c) => `${val[c]}位 ${c}番`).join(' / ');
+    body.appendChild(cnt); upd();
+  }
+  $('mBtn').innerHTML = ''; const cl = document.createElement('button'); cl.className = 'sub'; cl.id = 'mClose'; cl.textContent = '保存せず閉じる'; cl.onclick = closeModal;
+  $('mBtn').appendChild(cl); $('mBtn').appendChild(saveBtn);
+  saveBtn.onclick = async () => {
+    if (!confirm(`審査員 ${j} の「${d}」を、次の内容で${s ? '修正' : '代理入力'}します。\n\n${okNow()}\n\nよろしいですか?`)) return;
+    closeModal();
+    await act('/api/admin/submission/edit', getPayload(), s ? '修正しました' : '代理入力しました');
+  };
+  $('ovl').classList.add('show');
+}
+$('jIn').oninput = () => ($('jIn').dataset.dirty = '1');
+$('jSave').onclick = async () => { if (await act('/api/admin/judges', { judges: $('jIn').value.split(/[,、，\s]+/).filter(Boolean) }, '保存しました')) delete $('jIn').dataset.dirty; };
+
+// ===== 出場者ファイルの読み込み =====
+function b64(buf) { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+async function loadFile(f) {
+  if (!f) return; parsed = null; $('prev').innerHTML = '<div class="meta">読み取り中…</div>';
+  try { parsed = await api('/api/admin/parse', { name: f.name, data: b64(await f.arrayBuffer()) }); }
+  catch (e) { $('prev').innerHTML = `<div class="box err">${esc(e.message)}</div>`; return; }
+  const p = parsed, m = p.meta || {}, heat = p.entries.some((e) => e.heat);
+  $('prev').innerHTML = `<h3>読み取り結果: ${esc(p.source)}${p.sheet ? `(シート: ${esc(p.sheet)})` : ''}</h3>` +
+    `<div class="box info">大会: ${esc(m.competition || '(未記入)')} / 部門: ${esc(m.category || '(未記入)')} / 区分: ${esc(m.section || '(未記入)')} / <b>${p.entries.length}組</b></div>` +
+    p.errors.map((x) => `<div class="box err">${esc(x)}</div>`).join('') + p.warnings.map((x) => `<div class="box warn">${esc(x)}</div>`).join('') +
+    entTable(p.entries, heat) + `<div class="row"><button class="pri" id="bReg"${p.errors.length ? ' disabled' : ''}>この内容で登録</button></div>`;
+  $('bReg').onclick = async () => {
+    try { S = await api('/api/admin/event', { parsed }); }
+    catch (e) {
+      if (e.data && e.data.error === 'event-exists') {
+        if (!confirm(`すでにラウンド記録があります(終了済み ${e.data.rounds} / 提出 ${e.data.submissions}件)。\n新しい大会として登録すると、これまでのデータは data/archive-日時 フォルダに退避され、画面上はリセットされます。\n\n登録しますか?`)) return;
+        try { S = await api('/api/admin/event', { parsed, force: true }); } catch (e2) { return alert(e2.message); }
+      } else return alert(e.message);
+    }
+    setSec(S.cur); parsed = null; $('prev').innerHTML = ''; formReady = false; renderAll(); toast('出場者を登録しました'); showTab('round');
+  };
+}
+$('bPick').onclick = () => $('file').click();
+$('file').onchange = (e) => { loadFile(e.target.files[0]); e.target.value = ''; };
+const dz = $('drop');
+['dragover', 'dragenter'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', (e) => loadFile(e.dataTransfer.files[0]));
+window.addEventListener('dragover', (e) => e.preventDefault()); window.addEventListener('drop', (e) => e.preventDefault());
+
+
+// ===== ヒート表(掲示用。案 → 確定)=====
+const curTable = () => { const hp = S && S.heatPlan; return hp && !S.branchOut ? hp.tables.find((t) => t.key === hp.curKey && !t.used) || null : null; };
+let heatMode = 'limit';
+function heatLines(t) { return t.heats.map((h) => compress(h)).join('\n'); }
+// 種目別の競技会(各種目のタブ): 他の種目で棄権した組の確認(「出場する」/「この種目も棄権にする」)。確認が済むまで、その組を含むラウンドは開始できない
+function renderWdAsk() {
+  const el = $('wdAsk'); if (!el) return;
+  if (!S.branchFrom || S.round) { el.innerHTML = ''; return; }
+  const dn = S.branchFrom.dance, ask = S.wdAsk || [], none = S.rounds.length === 0;
+  const first = none ? (S.withdrawals || []).filter((w) => w.afterRoundId === null).map((w) => w.no) : [], conf = S.wdConfirm || [];
+  let h = '';
+  ask.forEach((a) => {
+    const from = a.from.map((f) => `${esc(f.dance)}(${f.after ? esc(f.after) + 'の後' : '最初のラウンドの前'})`).join('、');
+    h += `<div class="box warn"><b>#${a.no}</b>は以前の種目(${from})で棄権していますが、この種目(${esc(dn)})は出場でいいですか?<div class="row" style="margin-top:6px"><button class="chip" data-act="wdask" data-ask="enter" data-no="${a.no}">出場する</button><button class="chip" data-act="wdask" data-ask="withdraw" data-no="${a.no}">この種目も棄権にする</button></div></div>`;
+  });
+  if (ask.length) h += '<div class="meta">確認が済むまで、この組を含むラウンドは開始できません。</div>';
+  if (first.length) h += `<div class="meta">この種目だけ、最初のラウンドの前に棄権にした組: ${first.map((n) => `${n}番 <button class="chip" data-act="wdask" data-ask="cancel" data-no="${n}">取り消す</button>`).join('　')}</div>`;
+  if (conf.length) h += `<div class="meta">この種目は出場で確認済み: ${conf.map((n) => `${n}番 <button class="chip" data-act="wdask" data-ask="reset" data-no="${n}">確認を取り消す</button>`).join('　')}</div>`;
+  el.innerHTML = h;
+}
+function renderHeat() {
+  const el = $('heatPanel'), t = curTable();
+  if (!t || !S.event) { el.classList.add('hide'); return; }
+  el.classList.remove('hide');
+  if (el.contains(document.activeElement) && el.dataset.key === t.key && document.activeElement.matches('input,textarea,select')) return; // 入力中は描き直さない
+  el.dataset.key = t.key;
+  const first = t.key === 'first', badge = t.waiting ? '' : t.confirmed ? '<span class="tag g">確定</span>' : '<span class="tag y">案</span>';
+  let h = `<h2>ヒート表: ${esc(t.label)} ${badge}<span class="meta" style="margin-left:8px">${first ? `出場${t.couples.length}組` : t.seeds && t.seeds.length && !t.waiting ? `通過${t.passed}組 + シード${t.seeds.length}組` : `通過${t.couples.length}組`}</span></h2>`;
+  if (!t.waiting && t.withdrawn && t.withdrawn.length) h += t.kind === 'final' ? `<div class="box warn">決勝(棄権) ${t.withdrawn.length}組(${esc(t.withdrawn.join('、'))}番): 決勝進出${t.finalists}組のうち、棄権を除いた${t.couples.length}組で決勝を実施します。${t.couples.length <= 2 ? '<br><b>⚠ 決勝が' + t.couples.length + '組になります。実施するかどうかは運営で判断してください。</b>' : ''}</div>` : `<div class="box warn">棄権 ${t.withdrawn.length}組(${esc(t.withdrawn.join('、'))}番)を除いて、${t.couples.length}組で作成しています。</div>`;
+  if (!t.waiting && t.seeds && t.seeds.length) h += `<div class="box info">シード ${esc(t.seeds.join('、'))} 番は、このラウンドから参加します(ヒート表に含まれています)。</div>`;
+  if (first && t.seedLater && t.seedLater.length) h += `<div class="box info">シード ${esc(t.seedLater.join('、'))} 番は、この最初のラウンドには出ません(途中のラウンドから参加)。</div>`;
+  if (t.waiting) {
+    h += `<div class="box info">${t.status === 'needDecision' ? '通過枠の境目に同点があります。扱い(全員通過 / 同点決勝)を決めると、ヒート表を作れます。' : t.status === 'waiting' ? '同点決勝の結果待ちです。結果が出ると、ヒート表を作れます。' : '提出がないため、ヒート表を作れません。'}</div>`;
+    setHtml(el, h); return;
+  }
+  if (t.stale) h += '<div class="box warn">前のラウンドの結果が変わったため、確定済みのヒート表を「案」に戻しました。内容を確認して、もう一度確定してください(掲示済みなら張り替えが必要です)。</div>';
+  h += '<div class="row" style="margin-top:0">';
+  if (!first) h += `<label>次のラウンド <select id="hKind"><option value="heat"${t.kind === 'heat' ? ' selected' : ''}>ヒートあり(予選・準決勝)</option><option value="final"${t.kind === 'final' ? ' selected' : ''}>決勝(ヒートなし)</option></select></label>`;
+  if (t.kind === 'heat') {
+    if (first) h += `<label><input type="radio" name="hMode" value="limit"${heatMode === 'limit' ? ' checked' : ''}> 上限組数で分ける</label><label><input type="radio" name="hMode" value="count"${heatMode === 'count' ? ' checked' : ''}> ヒート数を指定</label>`;
+    h += `<label>1ヒートの上限 <input type="number" id="hLimit" min="1" max="40" value="${t.limit}" style="width:64px"> 組</label>`;
+    h += `<label>ヒート数 <input type="number" id="hCount" min="1" max="20" value="${t.heats.length}" style="width:64px"${first && heatMode === 'limit' ? ' disabled' : ''}></label>`;
+    h += `<button class="chip" data-hact="auto">背番号順に均等に分ける</button>`;
+    if (!first && t.prevHeats) h += `<span class="meta">初期値: 前のラウンド${t.prevHeats}ヒート → ${t.defaultCount}ヒート</span>`;
+  }
+  h += '</div>';
+  if (t.over.length) h += `<div class="box err">ヒート ${t.over.map((o) => o.heat + '(' + o.n + '組)').join('、')} が、上限${t.limit}組を超えています。${t.need}ヒート以上にすると上限内に収まります。</div>`;
+  if (t.kind === 'final') {
+    h += t.withdrawn && t.withdrawn.length ? `<div class="box info">決勝進出 ${t.finalists}組のうち、実施 ${t.couples.length}組(ヒートなし): <b>${esc(t.couples.join('、'))}</b>(棄権 ${esc(t.withdrawn.join('、'))}番は載せません)</div>` : `<div class="box info">決勝進出 ${t.couples.length}組(ヒートなし): <b>${esc(t.couples.join('、'))}</b></div>`;
+  } else {
+    h += '<label class="f">ヒート分け(1行=1ヒート。直接書き換えられます。書き換えたら、枠の外をクリックすると保存されます)</label>';
+    h += `<textarea id="hLines" rows="${Math.min(Math.max(t.heats.length, 2), 8)}">${esc(heatLines(t))}</textarea>`;
+    h += '<div class="meta" style="margin-top:4px">' + t.heats.map((x, i) => `ヒート${i + 1}: ${x.length}組`).join(' / ') + '</div>';
+  }
+  h += '<div class="row">' + (t.confirmed ? '<button class="sub" data-hact="unconfirm">案に戻して直す</button>' : '<button class="pri" data-hact="confirm">ヒート表を確定</button>') +
+    `<button class="sub" data-hact="print">掲示用を印刷</button><span class="meta">${t.confirmed ? '確定済み。ラウンド開始時に、このヒート分けがそのまま使われます。' : '確定するまで、印刷物には「案」と表示されます。'}</span></div>`;
+  setHtml(el, h);
+}
+async function heatSet(extra) {
+  const t = curTable(); if (!t) return;
+  const body = Object.assign({ key: t.key, kind: t.kind, heats: t.kind === 'heat' ? t.heats : undefined }, extra);
+  try { S = await api('/api/admin/heats/set', body); renderAll(); return true; }
+  catch (e) {
+    if (e.data && e.data.error === 'overlimit') {
+      const d = e.data;
+      if (confirm(`ヒート ${d.over.map((o) => o.heat + '(' + o.n + '組)').join('、')} が、上限${d.limit}組を超えています。\n\nこのまま確定しますか?\n(いいえ = ヒート数を直す。${d.need}ヒート以上にすると上限内です)`)) return heatSet(Object.assign({}, extra, { force: true }));
+      const c = $('hCount'); if (c) c.focus(); return false;
+    }
+    alert(e.message); await refresh(); return false;
+  }
+}
+function parseHeatLines(txt) {
+  const heats = [], errs = [];
+  txt.split('\n').map((x) => x.trim()).filter(Boolean).forEach((l, i) => { const p = parseNums(l); if (p.bad.length) errs.push(`ヒート${i + 1}に読み取れない記述があります: ${p.bad.join(' ')}`); heats.push([...new Set(p.nums)].sort((a, b) => a - b)); });
+  return { heats, errs };
+}
+$('heatPanel').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-hact]'); if (!b) return; const a = b.dataset.hact, t = curTable(); if (!t) return;
+  if (a === 'confirm') { await heatSet({ confirmed: true }); toast('ヒート表を確定しました'); }
+  else if (a === 'unconfirm') { await heatSet({ confirmed: false }); toast('案に戻しました'); }
+  else if (a === 'auto') { const c = $('hCount'); await heatSet({ heats: undefined, count: t.key === 'first' && heatMode === 'limit' ? undefined : Number(c && c.value) || t.defaultCount, confirmed: false }); }
+  else if (a === 'print') window.open('print.html?rid=' + encodeURIComponent(t.key === 'first' ? 'heat:first' : t.key) + '&sec=' + encodeURIComponent(curSec || ''), '_blank');
+});
+$('heatPanel').addEventListener('change', async (e) => {
+  const t = curTable(); if (!t) return; const id = e.target.id;
+  if (e.target.name === 'hMode') { heatMode = e.target.value; if (heatMode === 'limit') await heatSet({ heats: undefined, count: undefined, confirmed: false }); else renderAll(); return; }
+  if (id === 'hKind') { await heatSet({ kind: e.target.value, heats: undefined, count: undefined, confirmed: false }); return; }
+  if (id === 'hLimit') {
+    try { S = await api('/api/admin/heats/limit', { limit: Number(e.target.value) }); } catch (er) { alert(er.message); await refresh(); return; }
+    const t2 = curTable(); if (t2 && t2.key === 'first' && heatMode === 'limit') await heatSet({ heats: undefined, count: undefined, confirmed: false }); else renderAll(); return;
+  }
+  if (id === 'hCount') { await heatSet({ heats: undefined, count: Number(e.target.value), confirmed: false }); return; }
+  if (id === 'hLines') { const p = parseHeatLines(e.target.value); if (p.errs.length) { alert(p.errs.join('\n')); return; } await heatSet({ heats: p.heats, confirmed: false }); }
+});
+// 結果の画面に、次のラウンドのヒート分けを小さく添える
+function heatSummary(r) {
+  const t = S.heatPlan && S.heatPlan.tables.find((q) => q.key === r.id); if (!t || t.waiting) return '';
+  const tag = t.confirmed ? '<span class="tag g">確定</span>' : '<span class="tag y">案</span>';
+  return `<div class="box info"><b>次のラウンドのヒート分け</b> ${tag}<br>` + (t.kind === 'final' ? '決勝(ヒートなし)' : t.heats.map((h, i) => `ヒート${i + 1}(${h.length}組): ${esc(compress(h))}`).join('<br>')) + '</div>';
+}
+
+// ===== 種目別分岐 =====
+function renderBranch() {
+  const el = $('branchCard'), bo = S.branchOut, bf = S.branchFrom;
+  if (bo) {
+    const par = S.sections.find((x) => x.id === curSec), kids = (par && par.kids) || [];
+    setHtml(el, `<div class="card"><h2>${esc(par ? par.name : '')} <span class="tag" style="background:#e6efff;color:#1a56db">分岐済み</span><span class="meta" style="margin-left:8px">親(予選)は閲覧のみ</span></h2><div class="meta">${bo.roundName ? `最終予選「${esc(bo.roundName)}」の通過者が` : '最初のラウンドの前に、出場者全員が'}、${kids.length}つの種目別の競技会に分かれました。上の小タブ(${kids.map((k) => esc(k.abbr)).join('・')})から各種目へ。</div>` +
+      '<table class="t" style="margin-top:8px"><thead><tr><th>子</th><th>種目</th><th>状態</th><th>ラウンド</th></tr></thead><tbody>' + kids.map((k) => `<tr><td><a href="#" data-kid="${esc(k.id)}"><b>${esc(k.abbr)}</b></a></td><td>${esc(k.dance)}</td><td>${k.state === 'active' ? '進行中' : k.state === 'done' ? '終了' : '準備中'}</td><td>${esc(k.roundName || '')}</td></tr>`).join('') + '</tbody></table>' + (!bo.roundId ? `<div class="row" style="margin-top:8px"><button class="sub" data-act="bundo"${kids.some((k) => k.state !== 'ready') ? ' disabled' : ''}>分岐を取り消す(子を削除して元に戻す)</button><span class="meta">${kids.some((k) => k.state !== 'ready') ? '子が開始済みのため取り消せません' : '間違えて分岐したとき用。子がすべて未開始のときだけ'}</span></div>` : '') + '</div>');
+  } else if (bf) {
+    setHtml(el, `<div class="box info" style="margin-top:0"><b>${esc(bf.dance)}のみ</b>(${esc(bf.abbr)})の競技会。分岐元: ${esc((S.sections.find((x) => x.id === bf.sectionId) || {}).name || '')} ／ ${esc(bf.roundName)}(終了)より。最初のラウンドの通過予定組数を入力して、ヒート表を確定すると開始できます。</div>`);
+  } else if (S.branchPlan && S.branchPlan.ready && S.branchPlan.zero && !S.round) {
+    const p = S.branchPlan;
+    setHtml(el, `<div class="box info" style="margin-top:0"><b>最初から種目別に分ける(moore型)</b><div class="meta">出場 ${p.entries}組(最初のラウンドに出る組 ${p.couples}組)を、第1予選の前から種目ごとの競技会に分けます。審査員 ${p.panel}人。最後に「最終結果」で総合成績を出せます。</div><div class="row"><button class="pri" data-act="bopen">種目別に分岐…</button></div></div>`);
+  } else setHtml(el, '');
+}
+$('branchCard').onclick = (e) => { const a = e.target.closest('[data-kid]'); if (a) { e.preventDefault(); switchSec(a.dataset.kid); } };
+function branchBox(r) {
+  const p = S.branchPlan; if (!p || !p.ready || p.roundId !== r.id) return '';
+  return `<div class="box info"><label><input type="checkbox" data-act="bflag" data-rid="${esc(r.id)}"${p.flag ? ' checked' : ''}> このラウンドの次から種目別に分ける</label><div class="meta">通過 ${p.couples}組・審査員 ${p.panel}人。分岐すると、種目ごとの競技会(子)が作られます。</div>` +
+    `<div class="row"><button class="pri" data-act="bopen"${p.flag ? '' : ' disabled'}>種目別に分岐…</button><button class="sub" data-act="bxl">残存者をExcelで出力</button><span class="meta">手作業で別競技会にしたいとき用</span></div></div>`;
+}
+function openBranch() {
+  const p = S.branchPlan; if (!p || !p.ready) return;
+  const sel = {}; p.choices.forEach((c) => (sel[c.name] = true)); let heats = 2, firstRound = p.firstRound;
+  const cs = S.sections.find((x) => x.id === curSec), body = $('mB');
+  document.querySelector('.modal').classList.add('wide'); $('mT').textContent = `${cs ? cs.name : ''} を種目別に分岐します`; body.style.fontSize = '15px';
+  const draw = () => {
+    const chosen = p.choices.filter((c) => sel[c.name]);
+    body.innerHTML = `<div class="meta">${p.zero ? `出場 ${p.entries}組(最初のラウンドに出る ${p.couples}組)` : `残存 ${p.couples}組`}が、選んだ種目ごとの別競技会になります。</div><b>分ける種目</b><div style="margin:4px 0">` +
+      p.choices.map((c) => `<label class="ck${sel[c.name] ? ' on' : ''}"><input type="checkbox" data-d="${esc(c.name)}"${sel[c.name] ? ' checked' : ''}> ${esc(c.abbr)} ${esc(c.name)}${c.inRound ? '' : ' <span class="tag y">予選になし</span>'}</label>`).join('') + '</div>' +
+      `<div class="row"><b>最初のラウンド</b>` + (p.firstRoundChoices || [p.firstRound]).map((n) => `<label class="ck${firstRound === n ? ' on' : ''}"><input type="radio" name="bFR" data-fr="${esc(n)}"${firstRound === n ? ' checked' : ''}> ${esc(n)}</label>`).join('') + `<span class="meta">プロ=準々決勝 / アマ=最終予選(チェック法・通過数は子タブで指定)</span></div><div class="row"><b>ヒート数</b><input type="number" id="bHeats" min="1" max="${Math.min(20, p.couples)}" value="${heats}" style="width:70px"> ヒート<span class="meta">全種目に同じ値。あとから種目ごとに変えられます</span></div>` +
+      '<div class="box" style="background:#fafbfc;border:1px solid var(--line)"><b>作られる子の競技会</b><table class="t"><thead><tr><th>競技会名</th><th class="num">組数</th><th>最初のラウンド</th><th class="num">ヒート</th></tr></thead><tbody>' + chosen.map((c) => `<tr><td>${esc((cs ? cs.name : '') + ' ' + c.abbr)}</td><td class="num">${p.zero ? p.entries : p.couples}</td><td>${esc(firstRound)}</td><td class="num">${heats}</td></tr>`).join('') + '</tbody></table></div>' +
+      `<div class="meta">コピーされるもの: ${p.zero ? '欠場でない' + p.entries : '通過' + p.couples}組の背番号・登録番号・氏名 / 審査員の割り当て(${p.panel}人。子ごとにあとから変更可) / ${p.zero ? 'シードの設定' : '分岐元(親のどのラウンドか)'}</div><div class="box warn">${p.zero ? '分岐したあと、子のどれかを開始すると、分岐を取り消せません。' : '分岐したあと、子のどれかを開始すると、親のラウンドは再開できません。'}</div>`;
+    body.querySelectorAll('input[data-d]').forEach((i) => (i.onchange = () => { sel[i.dataset.d] = i.checked; draw(); }));
+    body.querySelectorAll('input[data-fr]').forEach((i) => (i.onchange = () => { firstRound = i.dataset.fr; draw(); }));
+    const h = $('bHeats'); h.onchange = () => { heats = Math.max(1, Math.min(Number(h.max), Number(h.value) || 1)); draw(); };
+    go.disabled = !chosen.length;
+  };
+  $('mBtn').innerHTML = ''; const cl = document.createElement('button'), go = document.createElement('button');
+  cl.className = 'sub'; cl.textContent = 'キャンセル'; cl.onclick = closeModal; go.className = 'pri'; go.textContent = '分岐する'; $('mBtn').append(cl, go);
+  go.onclick = async () => { const dances = p.choices.filter((c) => sel[c.name]).map((c) => c.name); closeModal(); if (await act('/api/admin/branch', { dances, heats, roundName: firstRound }, '種目別に分岐しました')) renderAll(); };
+  draw(); $('ovl').classList.add('show');
+}
+async function branchExport() {
+  try {
+    const j = await api('/api/admin/branch/export', {}), bin = atob(j.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = j.name; document.body.appendChild(a); a.click(); a.remove(); toast(`${j.count}組を出力しました`);
+  } catch (er) { alert(er.message); }
+}
+
+
+// ===== 最終結果(総合成績)=====
+// 親(予選)と子(種目別)の結果から、サーバーが毎回計算する(保存しない)。親の小タブ「最終結果」で見る。印刷は print.html の「最終結果」。
+const ovOpt = { range: 'all', abbr: 'full', scores: 'no' };
+function renderOverall() {
+  const el = $('overallCard'), o = S.overall, on = ovView && !!S.branchOut && !!o;
+  ['branchCard', 'active', 'lastResult', 'heatPanel'].forEach((id) => { $(id).style.display = on ? 'none' : ''; });
+  if (!on) { setHtml(el, ''); return; }
+  let h = '<div class="card"><h2>最終結果(総合成績)' + (o.status === 'done' ? (o.provisional ? ' <span class="tag y">暫定(未提出あり)</span>' : '') : ' <span class="tag y">集計待ち</span>') + '</h2>';
+  if (o.status === 'error') h += `<div class="box err">集計できませんでした: ${esc(o.error)}</div>`;
+  else if (o.status !== 'done') h += `<div class="box warn">まだ集計できません(${o.progress ? o.progress.done + '/' + o.progress.all + '種目が決勝まで終了' : ''})。<ul style="margin:6px 0 0 18px">${o.waiting.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`;
+  else {
+    const ab = ovOpt.abbr === 'abbr', rows = ovOpt.range === '12' ? o.rows.filter((q) => q.place <= 12) : o.rows;
+    const ties = (q) => o.rows.filter((x) => x.place === q.place).length > 1;
+    h += `<div class="row" style="margin-top:0"><label>範囲 <select data-ovo="range"><option value="all"${ovOpt.range === 'all' ? ' selected' : ''}>全員(欠場を含む)</option><option value="12"${ovOpt.range === '12' ? ' selected' : ''}>上位12位まで</option></select></label>` +
+      `<label>種目の欄 <select data-ovo="abbr"><option value="full"${!ab ? ' selected' : ''}>フルネーム</option><option value="abbr"${ab ? ' selected' : ''}>略称</option></select></label><label>成績点の列 <select data-ovo="scores"><option value="no"${ovOpt.scores !== 'yes' ? ' selected' : ''}>なし(掲示用)</option><option value="yes"${ovOpt.scores === 'yes' ? ' selected' : ''}>付ける(運営控え)</option></select></label><button class="sub" data-ovprint="1">印刷・掲示用の表示を開く</button><button class="sub" data-ovxlsx="1">Excelで保存</button><span class="meta">${o.rows.filter((q) => !q.absent).length}組 / 欠場 ${o.rows.filter((q) => q.absent).length}組</span></div>` +
+      '<div class="stw"><table class="st"><thead><tr><th>順位</th><th>背番号</th><th>氏名</th>' + o.dances.map((d, i) => `<th class="${i === 0 ? 'f' : ''}" title="${esc(d.name)}">${esc(d.key)}</th>`).join('') + '<th class="f">合計</th><th>総合成績</th></tr></thead><tbody>' +
+      rows.map((q) => `<tr${ties(q) ? ' class="tie"' : ''}><td><b>${q.place}</b></td><td><b>${q.no}</b></td><td class="nm">${esc([q.male, q.female].filter(Boolean).join(' / '))}</td>` + q.cells.map((c, i) => `<td class="${i === 0 ? 'f' : ''}" title="${c.score != null ? '成績点 ' + fmt(c.score) : ''}">${esc(ab ? c.abbr : c.full)}</td>`).join('') + `<td class="f">${fmt(q.total)}</td><td>${esc(q.label)}</td></tr>`).join('') + '</tbody></table></div>' +
+      '<div class="meta" style="margin-top:6px">成績点 = 決勝の組はその順位(同点は平均) / 落ちた組は(進んだ組数+参加組数+1)÷2(親で落ちた組は全種目同じ値)。小さい順に順位をつけ、同点は同順位(次は人数分飛ばす・背番号順)。黄色の行は同点。欠場は参加組数に数えず、全種目で第1次予選落ちより下の順位(欠場の組が占める順位の平均)にしています。' + (o.rows.some((q) => q.cells.some((c) => c.kind === 'fwd')) ? '決勝に進んだあと棄権した種目は「決勝(棄権)」(略称は「決(棄)」。成績点は棄権の帯=実施組数+1〜決勝進出数の平均)。全種目が決勝(棄権)の組は、総合成績の欄も「決勝(棄権)」。' : '') + '</div>';
+  }
+  setHtml(el, h + '</div>');
+}
+$('overallCard').onchange = (e) => { const t = e.target.closest('[data-ovo]'); if (t) { ovOpt[t.dataset.ovo] = t.value; renderOverall(); } };
+$('overallCard').onclick = (e) => {
+  if (e.target.closest('[data-ovprint]')) window.open('print.html?rid=overall&sec=' + encodeURIComponent(curSec || ''), '_blank');
+  else if (e.target.closest('[data-ovxlsx]')) overallExport();
+};
+async function overallExport() { // 画面の「範囲」「種目の欄」「成績点の列」の選択どおりにExcelを作って保存する
+  try {
+    const j = await api('/api/admin/overall/export', { range: ovOpt.range, abbr: ovOpt.abbr, scores: ovOpt.scores }), bin = atob(j.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
+    toast(`${j.count}組を出力しました` + (j.provisional ? '(暫定・未提出あり)' : ''));
+  } catch (er) { alert(er.message); }
+}
+
+// ===== 結果の表示 =====
+const openRes = new Set();
+function setHtml(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+const lastMain = () => [...S.rounds].reverse().find((r) => !r.tiebreak);
+// 次のラウンドの参加組 = 通過者 + そのラウンドから参加するシード(S.rounds は同点決勝も含むので除く)
+const mainRounds = () => S.rounds.filter((r) => !r.tiebreak);
+const seedsFor = (n) => S.entries.filter((e) => e.seed === n).map((e) => e.no);
+const wdOf = (r) => (S.withdrawals || []).filter((w) => w.afterRoundId === (r && r.id)).map((w) => w.no); // このラウンドを通過して、次のラウンドで棄権する組
+const carryNext = (r) => { const a = carry(r); if (!a) return null; const i = mainRounds().findIndex((q) => q.id === (r && r.id)), wd = wdOf(r); return [...new Set(a.concat(seedsFor(i + 2)))].filter((n) => !wd.includes(n)).sort((x, y) => x - y); };
+const nextRoundNo = () => mainRounds().length + 1;
+const carry = (r) => { const x = r && S.results && S.results[r.id]; return x && x.status === 'done' && x.advance ? x.advance.slice().sort((a, b) => a - b) : null; };
+const nm = (no) => { const e = S.entries.find((x) => x.no === no); return e ? [e.male, e.female].filter(Boolean).join(' / ') : ''; };
+const VIA = { r9: '合計点(規定9)', r10a: '多数決(規定10a)', r10b: '上位加算(規定10b)', r11: '再スケート(規定11)', rest: '残り1組', tie: '同点', single: '単科(規定5〜8)' };
+const fmt = (v) => (Math.round(v * 100) / 100).toString();
+const list = (a) => a.map((x) => x + '番').join('、');
+function renderResults() {
+  const l = lastMain(), x = l && S.results && S.results[l.id], el = $('lastResult');
+  const show = l && x && (!S.round || x.status === 'waiting');
+  setHtml(el, show ? `<div class="card"><h2>直前のラウンドの結果: ${esc(l.name)}</h2>${resultHtml(l)}</div>` : '');
+}
+function reopenBtn(r) { // 直前に終了したラウンドで、進行中のラウンドが無いときだけ表示
+  const last = S.rounds[S.rounds.length - 1];
+  if (S.round || !last || last.id !== r.id) return '';
+  const bad = S.branchOut && (S.sections.find((x) => x.id === curSec) || {}).kids.find((k) => k.state !== 'ready');
+  if (bad) return `<div class="row" style="margin-top:0"><button class="sub" disabled>親を再開…(${esc(bad.name)}が開始済みのため不可)</button></div>`;
+  return `<div class="row" style="margin-top:0"><button class="sub" data-act="reopen" data-rid="${esc(r.id)}">このラウンドを再開して提出を修正する</button></div>`;
+}
+function resultHtml(r) {
+  const x = S.results && S.results[r.id];
+  if (!x) return '';
+  if (x.error) return `<div class="box err">集計できませんでした: ${esc(x.error)}</div>`;
+  const conf = x.missing && x.missing.length && x.confirmedAt;
+  const confBox = conf ? `<div class="box ok"><b>未提出のまま終了した結果を、運営が確認済みにしました(${esc(dt(x.confirmedAt))})。</b> 集計に入っていない提出: ${x.missing.map((m) => esc(m.judge + ':' + m.dance)).join('、')}${x.evenDances && x.evenDances.length ? '。審査員数が偶数の種目: ' + x.evenDances.map((d) => esc(d) + '(' + x.counts[d] + '人)').join('、') : ''}<div class="row" style="margin-top:6px"><button class="sub" data-act="unconfirm" data-rid="${esc(r.id)}">確認済みを取り消す(暫定に戻す)</button></div></div>` : '';
+  const miss = conf ? confBox : (x.missing && x.missing.length ? `<div class="box err"><b>⚠ 未提出のまま終了したため、この結果は暫定です。</b><br>集計に入っていない提出: ${x.missing.map((m) => esc(m.judge + ':' + m.dance)).join('、')}<div class="row" style="margin-top:6px"><button class="sub" data-act="confirm" data-rid="${esc(r.id)}">この結果を確認済みにする(暫定表示を外す)</button></div></div>` : '') +
+    (x.evenDances && x.evenDances.length ? `<div class="box warn">未提出のため審査員数が偶数になった種目があります: ${x.evenDances.map((d) => esc(d) + '(' + x.counts[d] + '人)').join('、')}。過半数の扱いを運営で確認してください。</div>` : '');
+  if (x.status === 'noData') return reopenBtn(r) + miss + '<div class="box warn">提出がないため集計できません</div>';
+  const pb = x.status === 'done' ? `<div class="row" style="margin-top:0"><button class="sub" data-act="print" data-rid="${esc(r.id)}">印刷・掲示用の表示を開く</button>${x.missing && x.missing.length ? (x.confirmedAt ? '<span class="tag g">未提出あり・確認済み</span>' : '<span class="tag y">未提出あり(暫定)</span>') : ''}</div>` : '';
+  return reopenBtn(r) + miss + pb + (x.type === 'final' ? finalHtml(x) : checkHtml(r, x));
+}
+
+// チェック表(実大会の様式): 審査員ごとに種目の欄を並べ、チェックがあれば＊。右端に全種目の合計(数字)・順位・判定
+const ABBR_C = { 'ワルツ': 'W', 'タンゴ': 'T', 'ヴィニーズワルツ': 'V', 'スローフォックストロット': 'F', 'クイックステップ': 'Q', 'サンバ': 'S', 'チャチャチャ': 'C', 'ルンバ': 'R', 'パソドブレ': 'P', 'ジャイブ': 'J' };
+function starTable(r, x) {
+  const judges = x.gridJudges || [], dances = x.dances, adv = new Set(x.advance), pend = new Set(x.tied || []), wd = x.wd || { withdrawn: [], can: false }, wset = new Set(wd.withdrawn);
+  const rows = Object.keys(x.tally).map(Number).sort((a, b) => a - b);
+  const rank = (no) => 1 + rows.filter((o) => x.tally[o] > (x.tally[no] || 0)).length;
+  const passed = rows.filter((n) => adv.has(n)).map((n) => x.tally[n]);
+  const cut = passed.length && x.status === 'done' ? Math.min(...passed) : null;
+  const ab = (d) => ABBR_C[d] || String(d).slice(0, 1);
+  let h = '<div class="stw"><table class="st"><thead><tr><th rowspan="2">背番号</th><th rowspan="2" class="nm">氏名</th>' + judges.map((j) => `<th colspan="${dances.length}" class="jg">${esc(j)}</th>`).join('') + '<th rowspan="2">合計</th><th rowspan="2">順位</th><th rowspan="2">判定</th></tr><tr>' + judges.map(() => dances.map((d, di) => `<th class="dh${di === 0 ? ' f' : ''}" title="${esc(d)}">${esc(ab(d))}</th>`).join('')).join('') + '</tr></thead><tbody>';
+  rows.forEach((no) => {
+    const cells = judges.map((j, ji) => dances.map((d, di) => { const m = x.grid && x.grid[d] && x.grid[d][j]; const cls = 'c' + (di === 0 ? ' f' : ''); return m ? (m.includes(no) ? `<td class="${cls} on">＊</td>` : `<td class="${cls}"></td>`) : `<td class="${cls} na">–</td>`; }).join('')).join('');
+    h += `<tr class="${wset.has(no) ? 'wd' : adv.has(no) ? 'adv' : pend.has(no) ? 'tie' : ''}"><td class="no"><b>${no}</b></td><td class="nm">${esc(nm(no))}</td>${cells}<td class="tot"><b>${x.tally[no]}</b></td><td class="tot">${rank(no)}</td><td class="pj">${adv.has(no) ? (wset.has(no) ? `<span class="tag y">${wd.toFinal ? '決勝(棄権)' : '棄権'}</span>` + (wd.can ? ` <button class="chip" data-act="unwd" data-rid="${esc(r.id)}" data-no="${no}">取り消す</button>` : '') : 'P' + (wd.can ? ` <button class="chip" data-act="wd" data-rid="${esc(r.id)}" data-no="${no}">棄権</button>` : '')) : pend.has(no) ? '同点' : ''}</td></tr>`;
+  });
+  // このラウンドに進出して棄権した組(前のラウンドを通過したが棄権): 全て0点・備考「棄権」のグレーの行(通過枠・順位の計算には入れない。印刷と同じ扱い)
+  const wdIn = (x.wdIn || []).slice().sort((a, b) => a - b);
+  wdIn.forEach((no) => { h += `<tr class="wd wdin"><td class="no"><b>${no}</b></td><td class="nm">${esc(nm(no))}</td><td colspan="${judges.length * dances.length}" style="text-align:center">棄権(全て0点)</td><td class="tot"><b>0</b></td><td class="tot">${rank(no)}</td><td class="pj"><span class="tag y">棄権</span></td></tr>`; });
+  h += '</tbody></table></div>';
+  if (wdIn.length) h += `<div class="meta">${esc(wdIn.join('、'))}番は前のラウンドを通過しましたが、このラウンドで棄権したため、全てのチェックを0点として載せています(通過枠は変えず、繰り上げもありません)。</div>`;
+  h += `<div class="stn">${cut != null ? `<b>仕切点数 = ${cut}</b>(通過した組の最低合計)　` : ''}＊=チェックあり、–=その審査員・種目が未提出。種目: ${dances.map((d) => ab(d) + '=' + esc(d)).join(' ／ ')}。合計は全審査員・全種目のチェック数、P=通過。</div>`;
+  if (wd.withdrawn.length) {
+    if (wd.toFinal) h += `<div class="box warn"><b>決勝(棄権) ${wd.withdrawn.length}組(${esc(wd.withdrawn.join('、'))}番)</b>: 決勝進出は${wd.finalists}組ですが、棄権の組は決勝を踊りません。決勝は${wd.held}組で実施します(順位は1〜${wd.held}位)。棄権の組は順位をつけず「決勝(棄権)」と表示し、準決勝落ちの最上位は${wd.finalists + 1}位のままです。繰り上げはありません。${wd.held <= 2 ? '<br><b>⚠ 決勝が' + wd.held + '組になります。実施するかどうかは運営で判断してください。</b>' : ''}</div>`;
+    else h += `<div class="box warn"><b>棄権 ${wd.withdrawn.length}組(${esc(wd.withdrawn.join('、'))}番)</b>: 次のラウンドには進出しますが、そこで棄権した扱い(0点)になります。次のラウンドのヒート表・審査員の画面には出ません。通過枠は変わらず、繰り上げもありません。<br><span class="meta">次のラウンドが決勝のときは、ヒート表パネルで「決勝(ヒートなし)」を選ぶと「決勝(棄権)」の扱いになります。</span></div>`;
+  }
+  if (S.branchOut && wd.can) h += '<div class="meta">種目別に分ける前のラウンドの棄権は、全種目で棄権になります。どれかの種目が始まると、ここでは変更できません(以後は各種目のタブで種目ごとに入力)。</div>';
+  if (wd.code === 'confirmed' || wd.code === 'started') h += `<div class="meta">${esc(wd.why)}</div>`;
+  return h;
+}
+// 同点決勝の見出し: 複数種目なら種目ごとにまとめて審査員を並べる
+function tbHead(s, cls) {
+  const multi = s.cols && new Set(s.cols.map((c) => c.dance)).size > 1;
+  if (!multi) return '<thead><tr><th>背番号</th><th>氏名</th>' + s.judges.map((j) => `<th class="${cls}">${esc(j)}</th>`).join('') + `<th class="${cls}">順位</th></tr></thead>`;
+  const g = []; s.cols.forEach((c) => { if (g.length && g[g.length - 1].d === c.dance) g[g.length - 1].n++; else g.push({ d: c.dance, n: 1 }); });
+  return '<thead><tr><th rowspan="2">背番号</th><th rowspan="2">氏名</th>' + g.map((x) => `<th class="${cls}" colspan="${x.n}">${esc(x.d)}</th>`).join('') + `<th class="${cls}" rowspan="2">順位</th></tr><tr>` + s.cols.map((c) => `<th class="${cls}">${esc(c.judge)}</th>`).join('') + '</tr></thead>';
+}
+function checkHtml(r, x) {
+  let h = starTable(r, x) + `<div class="meta" style="margin-top:6px">通過予定 ${x.required}組 / 審査員 ${(r.judges || S.panel).length}人。</div>`;
+  x.steps.filter((s) => s.kind === 'tiebreak').forEach((s) => {
+    h += `<h3 style="margin:14px 0 4px">${esc(s.name)}</h3><table class="t">` + tbHead(s, 'num') + '<tbody>';
+    Object.keys(s.places).map(Number).sort((a, b) => s.places[a] - s.places[b] || a - b).forEach((no) => { h += `<tr><td><b>${no}</b></td><td>${esc(nm(no))}</td>` + s.marks.map((m) => `<td class="num">${m[no]}</td>`).join('') + `<td class="num"><b>${s.places[no]}</b>${s.advance.includes(no) ? '<span class="tag g">通過</span>' : ''}</td></tr>`; });
+    h += '</tbody></table>';
+  });
+  if (x.status === 'needDecision') {
+    h += `<div class="box warn"><b>通過枠の境目に同点があります:</b> ${list(x.tied)}(あと ${x.slots} 組分の枠)<br>どちらにするか選んでください。</div>` +
+      `<div class="row"><button class="pri" data-act="dec" data-rid="${esc(r.id)}" data-node="${esc(x.nodeId)}" data-mode="all">同点の ${x.tied.length} 組とも全員通過にする(通過 ${x.advance.length + x.tied.length} 組)</button>` +
+      `<button class="pri" data-act="dec" data-rid="${esc(r.id)}" data-node="${esc(x.nodeId)}" data-mode="tiebreak"${S.round ? ' disabled' : ''}>同点決勝を行う(${x.slots}組通過)</button></div>` + (S.round ? '<div class="meta">進行中のラウンドを終了すると、同点決勝を開始できます。</div>' : '');
+  } else if (x.status === 'waiting') {
+    h += `<div class="box info"><b>同点決勝を実施中です:</b> ${list(x.tied)}。前のラウンドと同じ種目すべてで、審査員が順位をつけて送信し、ラウンドを終了すると結果が出ます。</div>`;
+  } else if (x.status === 'done') {
+    const a = x.advance.slice().sort((p, q) => p - q);
+    h += `<div class="box ok"><b>通過 ${a.length}組:</b> ${list(a)}</div>${S.branchOut ? '' : heatSummary(r)}${branchBox(r)}<div class="row">${S.branchOut ? '' : `<button class="pri" data-act="next" data-rid="${esc(r.id)}">この通過者で次のラウンドを作る</button>`}` +
+      (x.allNodes && x.allNodes.length ? x.allNodes.map((id) => `<button class="sub" data-act="dec" data-rid="${esc(r.id)}" data-node="${esc(id)}" data-mode="clear"${S.round ? ' disabled' : ''}>「全員通過」を取り消して選び直す</button>`).join('') : '') + '</div>';
+  }
+  return h;
+}
+function finalHtml(x) {
+  let h = '<div style="overflow:auto"><table class="t"><thead><tr><th class="num">順位</th><th>背番号</th><th>氏名</th>' + x.dances.map((d) => `<th class="num">${esc(d)}</th>`).join('') + '<th class="num">合計</th><th>決まった規定</th></tr></thead><tbody>';
+  x.rows.forEach((q) => {
+    const same = x.rows.filter((o) => o.place === q.place).length > 1;
+    h += `<tr><td class="num"><b class="big">${q.place}</b>${same ? '<span class="tag y">同点</span>' : ''}</td><td><b>${q.no}</b></td><td>${esc(nm(q.no))}</td>` +
+      q.dances.map((d) => `<td class="num">${d.tied ? fmt(d.avg) : d.place}</td>`).join('') + `<td class="num">${fmt(q.total)}</td><td>${VIA[q.via] || ''}</td></tr>`;
+  });
+  const fw = x.fin && x.fin.withdrawn ? x.fin.withdrawn : [];
+  fw.forEach((no) => { h += `<tr class="wd"><td class="num"><span class="tag y">決勝(棄権)</span></td><td><b>${no}</b></td><td>${esc(nm(no))}</td>` + x.dances.map(() => '<td class="num">–</td>').join('') + '<td class="num">–</td><td>棄権(決勝は踊らず)</td></tr>'; });
+  h += '</tbody></table></div><div class="meta" style="margin-top:6px">種目の欄は単科の順位(同点は小数=占有順位の平均)、合計は規定9の合計点です。</div>';
+  if (fw.length) h += `<div class="box warn" style="margin-top:6px">決勝進出 ${x.fin.total}組のうち、${esc(fw.join('、'))}番は決勝を棄権しました。決勝は${x.fin.held}組で実施(1〜${x.fin.held}位)、棄権の組は順位をつけず「決勝(棄権)」、準決勝落ちの最上位は${x.fin.below}位です。</div>`;
+  h += '<details style="margin-top:10px"><summary class="meta" style="cursor:pointer">審査員ごとの順位(確認用)</summary>' + x.dances.map((d) => {
+    const m = x.marks[d];
+    return `<h3 style="margin:12px 0 4px">${esc(d)}</h3><table class="t"><thead><tr><th>背番号</th>` + x.judges.map((j) => `<th class="num">${esc(j)}</th>`).join('') + '</tr></thead><tbody>' +
+      Object.keys(m).map(Number).sort((a, b) => a - b).map((no) => `<tr><td><b>${no}</b></td>` + m[no].map((v) => `<td class="num">${v}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  }).join('') + '</details>';
+  return h;
+}
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.classList && d.classList.contains('res')) { d.open ? openRes.add(d.dataset.rid) : openRes.delete(d.dataset.rid); } }, true);
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'confirm' || a === 'unconfirm') {
+    const r = S.rounds.find((q) => q.id === b.dataset.rid), x = r && S.results[r.id];
+    if (a === 'confirm') {
+      const ev = x && x.evenDances && x.evenDances.length ? `\n審査員数が偶数の種目: ${x.evenDances.map((d) => d + '(' + x.counts[d] + '人)').join('、')}(過半数は「審査員数÷2+1」で集計されます)` : '';
+      if (!confirm(`未提出(${x ? x.missing.map((m) => m.judge + ':' + m.dance).join('、') : ''})のまま集計した結果を、運営として確認済みにします。${ev}\n\n確認済みにすると「暫定」の表示と印刷前の警告が外れます。よろしいですか?`)) return;
+      await act('/api/admin/round/confirm', { roundId: b.dataset.rid, confirmed: true }, '確認済みにしました');
+    } else {
+      if (!confirm('確認済みを取り消して、暫定表示に戻します。よろしいですか?')) return;
+      await act('/api/admin/round/confirm', { roundId: b.dataset.rid, confirmed: false }, '暫定表示に戻しました');
+    }
+    return;
+  }
+  if (a === 'wdask') {
+    const no = Number(b.dataset.no), kind = b.dataset.ask, dn = S.branchFrom ? S.branchFrom.dance : '';
+    if (kind === 'withdraw' && !confirm(`${no}番を、この種目(${dn})も棄権にします。\n次のラウンド(最初のラウンドの前なら最初のラウンド)に進出しますが、そこで棄権した扱い(0点)になり、繰り上げはありません。`)) return;
+    const msg = { enter: `${no}番は、この種目は出場で確認しました`, withdraw: `${no}番を、この種目も棄権にしました`, reset: `${no}番の確認を取り消しました`, cancel: `${no}番の棄権を取り消しました` }[kind];
+    await act('/api/admin/withdraw/ask', { no, action: kind }, msg);
+    return;
+  }
+  if (a === 'wd' || a === 'unwd') {
+    const r = S.rounds.find((q) => q.id === b.dataset.rid), x = r && S.results[r.id], no = Number(b.dataset.no);
+    if (a === 'wd') {
+      const left = x.advance.length - x.wd.withdrawn.length - 1, F = x.wd.finalists != null ? x.wd.finalists : x.advance.length;
+      const msg = x.wd.toFinal
+        ? `${no}番を決勝の棄権にします。\n決勝進出(${F}組)には数えますが、決勝は踊らず「決勝(棄権)」と表示します。繰り上げはありません。\n決勝は${left}組で実施します(順位は1〜${left}位)。準決勝落ちの最上位は${F + 1}位のままです。${left <= 2 ? '\n\n⚠ 決勝が' + left + '組になります。実施するかどうかは運営で判断してください。' : ''}`
+        : `${no}番を棄権にします。\n次のラウンドには進出しますが、そこで棄権した扱い(0点)になり、繰り上げはありません。\n次のラウンドは、棄権を除いて${left}組で作成します。${left <= 2 ? '\n\n⚠ 残りが' + left + '組になります。通過枠・決勝の組数を確認してください。' : ''}`;
+      const scope = S.branchOut ? '\n\n(種目別に分ける前のラウンドの後の棄権です。全種目で棄権になります)' : S.branchFrom ? `\n\n(この種目(${S.branchFrom.dance})だけの棄権です。他の種目には影響しません)` : '';
+      if (!confirm(msg + scope)) return;
+      await act('/api/admin/withdraw', { roundId: r.id, no, withdrawn: true }, `${no}番を棄権にしました`);
+    } else await act('/api/admin/withdraw', { roundId: r.id, no, withdrawn: false }, `${no}番の棄権を取り消しました`);
+    return;
+  }
+  if (a === 'bflag') { await act('/api/admin/branch/flag', { roundId: b.dataset.rid, on: b.checked }); return; }
+  if (a === 'bopen') { openBranch(); return; }
+  if (a === 'bundo') { if (confirm('分岐を取り消します。種目別の子の競技会をすべて削除して、分岐前に戻します。よろしいですか?') && await act('/api/admin/branch/undo', {}, '分岐を取り消しました')) { setSec(S.cur); showTab('round'); } return; }
+  if (a === 'bxl') { branchExport(); return; }
+  if (a === 'reopen') {
+    const r = S.rounds.find((q) => q.id === b.dataset.rid);
+    if (S.branchOut) { // 分岐済みの親: 子が全て未開始なら、子を削除して再開(開始済みならサーバーが拒否)
+      try { S = await api('/api/admin/round/reopen', { roundId: b.dataset.rid }); renderAll(); showTab('round'); }
+      catch (er) {
+        if (er.data && er.data.branch === 'children') {
+          if (confirm(`子の競技会 ${er.data.children.length}つ(準備中)を削除して、親の「${r ? r.name : ''}」を再開します。よろしいですか?`) && await act('/api/admin/round/reopen', { roundId: b.dataset.rid, deleteChildren: true }, '子を削除して再開しました')) { setSec(S.cur); showTab('round'); }
+        } else alert(er.message);
+      }
+      return;
+    }
+    if (!confirm(`「${r ? r.name : ''}」を進行中に戻します。\n・審査員の画面もこのラウンドに戻ります\n・提出済みの内容は残ります(提出の確認から修正・代理入力ができます)\n・「全員通過」の判断や「確認済み」は取り消されます\n・修正が済んだら、もう一度「ラウンドを終了」してください\n\nよろしいですか?`)) return;
+    if (await act('/api/admin/round/reopen', { roundId: b.dataset.rid }, 'ラウンドを再開しました。提出の確認から修正できます')) showTab('round');
+    return;
+  }
+  if (a === 'print') { window.open('print.html?rid=' + encodeURIComponent(b.dataset.rid) + '&sec=' + encodeURIComponent(curSec || ''), '_blank'); return; }
+  if (a === 'next') {
+    const r = S.rounds.find((q) => q.id === b.dataset.rid), c = carryNext(r); if (!c) return;
+    initForm(); $('fCouples').value = compress(c); $('fCouples').dispatchEvent(new Event('input')); showTab('round');
+    $('newround').scrollIntoView({ behavior: 'smooth' }); toast('通過者を参加組に入れました。ラウンド名などを設定してください'); return;
+  }
+  if (a === 'dec') {
+    const m = b.dataset.mode;
+    const msg = m === 'all' ? '同点の組もすべて通過にします。よろしいですか?' : m === 'tiebreak' ? '同点決勝を開始します。審査員の画面がすぐ切り替わります。よろしいですか?' : '「全員通過」の判断を取り消します。よろしいですか?';
+    if (!confirm(msg)) return;
+    await act('/api/admin/decision', { roundId: b.dataset.rid, nodeId: b.dataset.node, mode: m }, m === 'tiebreak' ? '同点決勝を開始しました' : '反映しました');
+  }
+});
+
+// ===== 定期更新 =====
+async function refresh() {
+  try { S = await api('/api/admin/status'); if (S.cur && S.cur !== curSec) setSec(S.cur); const bt = bkText(S.backup); $('conn').className = bt.cls === 'bad' ? 'bad' : 'meta'; $('conn').textContent = '● サーバー接続OK ' + tm(S.now) + ' / ' + bt.t; renderAll(); }
+  catch (e) { $('conn').className = 'bad'; $('conn').textContent = 'サーバーに接続できません: ' + e.message; }
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Copyright (C) 2026 Tatsushi Miyake (三宅建史)
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU Affero General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU Affero General Public License for more details. You should have received a copy
+of the GNU Affero General Public License along with this program (file: LICENSE).
+If not, see <https://www.gnu.org/licenses/>.
+Source code: https://github.com/Jumbo-TM/saiten-kanri
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>結果の印刷・表示</title>
+<style>
+:root{--ink:#111;--mute:#666;--line:#333;--acc:#1f5eff}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ebf0;color:var(--ink);font-family:"Yu Gothic UI","Hiragino Sans",Meiryo,system-ui,sans-serif;font-size:15px}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ccd;padding:8px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bar select,.bar button{font:inherit;padding:6px 12px;border:1px solid #bbc;border-radius:8px;background:#fff;cursor:pointer}
+.bar button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.bar .m{color:var(--mute);font-size:13px}.bar .bad{color:#c62828;font-weight:700}
+#page{background:#fff;max-width:297mm;min-height:200px;margin:16px auto;padding:14mm 12mm;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+h1{font-size:22px;margin:0;text-align:center}
+.sub{text-align:center;color:var(--mute);margin:2px 0 0}
+h2.rn{font-size:30px;text-align:center;margin:14px 0 2px;border-top:3px double var(--line);padding-top:12px}
+.time{text-align:center;color:var(--mute);margin-bottom:14px}
+.cnt{text-align:center;font-size:22px;margin:6px 0 10px}
+.nums{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 18px}
+.nums span{min-width:74px;text-align:center;font-size:34px;font-weight:700;border:2px solid var(--line);border-radius:8px;padding:4px 8px}
+.nums.sm span{min-width:56px;font-size:24px;padding:2px 6px}.nums.xs span{min-width:46px;font-size:19px;padding:1px 4px;border-width:1px}
+.cols{display:flex;gap:14px;align-items:flex-start}.cols table{flex:1}
+.stamp{color:var(--mute);font-size:11px;text-align:right;margin-top:14px}
+.abbr{color:var(--mute);font-size:12px;margin:4px 0}
+.warn.inc{border-color:#c62828;color:#8a1c1c;background:#fdecec;font-weight:700}
+td.sc{text-align:center;font-size:17px}
+table{border-collapse:collapse;width:100%;margin:6px 0}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+th{background:#f0f1f4;font-size:13px}
+td.n,th.n{text-align:center}
+td.pl{text-align:center;font-weight:700;font-size:20px}
+td.no{text-align:center;font-weight:700;font-size:18px}
+tr.adv td{background:#f1f9f4}tr.tie td{background:#fff7e0}
+h3{font-size:16px;margin:16px 0 4px}
+.note{color:var(--mute);font-size:12px;margin:4px 0}
+.warn{border:2px solid #b26a00;color:#8a5200;background:#fff4e0;padding:10px 14px;margin:10px 0;border-radius:6px}
+.tg{display:inline-block;font-size:11px;border:1px solid var(--mute);border-radius:9px;padding:0 6px;margin-left:4px;color:var(--mute);font-weight:400}
+.brk{break-before:page}
+.hrow{display:flex;gap:12px;align-items:flex-start;margin:8px 0;break-inside:avoid}.hn{min-width:104px;font-weight:700;font-size:20px;padding-top:4px}.hn small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.hnums{display:flex;flex-wrap:nowrap;gap:6px;flex:1;min-width:0}.hnums span{flex:1 1 0;min-width:0;max-width:16mm;text-align:center;font-size:24px;font-weight:700;border:2px solid var(--line);border-radius:8px;padding:2px 0}.hnums.xs span{font-size:17px;border-radius:6px}
+h3.hh{font-size:20px;margin:22px 0 4px;border-top:2px solid var(--line);padding-top:10px}
+body.full{background:#fff}body.full .noprint{display:none}
+body.full #page{max-width:none;margin:0;box-shadow:none;zoom:1.5;min-height:100vh}
+@page{size:A4 landscape;margin:8mm}
+.stw{overflow:auto}table.st{border-collapse:collapse;font-size:11px;width:100%;margin:4px 0}table.st th,table.st td{border:1px solid #666;padding:1px 3px;text-align:center;white-space:nowrap;line-height:1.1}table.st th{background:#fff;font-weight:600}
+table.st th.f,table.st td.f{border-left:2px solid #222}table.st th.last,table.st td.last{border-right:2px solid #222}
+table.st td.nm{text-align:left;padding:1px 6px}table.st td.on{font-weight:700;font-size:1.15em}table.st td.tot{font-size:1.15em}table.st td.pj{font-weight:700}table.st tr.out td{background:#e6e6e6}
+table.st.sp{table-layout:fixed;font-size:8px}table.st.sp th,table.st.sp td{padding:0;overflow:hidden;height:3.8mm}table.st.sp .w1{width:8mm}
+.stn{margin-top:4px;font-size:11px;color:#444}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:3mm}.cell{break-inside:avoid}.cell h4{margin:0 0 1px;font-size:12px}
+@media print{
+  body{background:#fff}.noprint{display:none!important}
+  #page{box-shadow:none;margin:0;padding:0;max-width:none}
+  tr{break-inside:avoid}h3{break-after:avoid}
+  .brk{break-before:page}
+}
+table.st tr.wd{background:#eceef2;color:#666}
+</style>
+</head>
+<body>
+<div class="bar noprint">
+  <b>結果の印刷・表示</b>
+  <label>セクション <select id="secSel"></select></label>
+  <label>ラウンド <select id="sel"></select></label>
+  <label><input type="radio" name="mode" value="post" checked> 掲示用(通過者・順位のみ)</label>
+  <label><input type="radio" name="mode" value="admin"> 運営控え(チェック数・規定つき)</label>
+  <label><input type="checkbox" id="chkNames" checked> 氏名を載せる</label>
+  <label>表の形式 <select id="fmtSel"><option value="auto">自動(列数で切替)</option><option value="single">1つの表</option><option value="split">種目ごとに分ける</option></select></label>
+  <label style="display:none"><input type="checkbox" id="chkDances" checked> 種目別の順位(総合成績表)を付ける(決勝・掲示用)</label>
+  <label style="display:none"><input type="checkbox" id="chkMarks"> 審査員ごとの順位表(決勝)を付ける</label>
+  <label id="ovCtl1" style="display:none">範囲 <select id="ovRange"><option value="all">全員(欠場を含む)</option><option value="12">上位12位まで(12位の同点は全員)</option></select></label>
+  <label id="ovCtl2" style="display:none">種目の欄 <select id="ovAbbr"><option value="full">フルネーム(総合成績の様式)</option><option value="abbr">略称(最終結果の様式)</option></select></label>
+  <label>ファイル名 <input id="fileName" type="text" size="46" title="PDF保存・印刷のときの名前になります。自動で入りますが、手で直せます"></label>
+  <button class="pri" id="bPrint">印刷</button>
+  <button id="bFull">全画面で表示</button>
+  <span class="m" id="msg"></span>
+</div>
+<div id="page"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let S = null, pin = '', lastSig = '', secId = null;
+try { pin = sessionStorage.getItem('pin') || ''; } catch (e) {}
+const q = new URLSearchParams(location.search);
+secId = q.get('sec') || null;
+const fmt = (v) => (Math.round(v * 100) / 100).toString();
+const dtl = (iso) => iso ? new Date(iso).toLocaleString('ja-JP', { hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const VIA = { r9: '合計点(規定9)', r10a: '多数決(規定10a)', r10b: '上位加算(規定10b)', r11: '再スケート(規定11)', rest: '残り1組', tie: '同点', single: '単科(規定5〜8)' };
+const sec2 = (e) => [e.category, e.section].filter(Boolean).join(' / ') + (S.branchFrom ? ' / ' + S.branchFrom.dance : '');
+const nm = (no) => { const e = S.entries.find((x) => x.no === no); return e ? [e.male, e.female].filter(Boolean).join(' / ') : ''; };
+const mode = () => document.querySelector('input[name=mode]:checked').value;
+
+async function load() {
+  const r = await fetch('/api/admin/status' + (secId ? '?sec=' + encodeURIComponent(secId) : ''), { headers: { 'X-Admin-Pin': pin } });
+  if (r.status === 403) { const p = prompt('運営PINを入力してください'); if (p) { pin = p; try { sessionStorage.setItem('pin', p); } catch (e) {} return load(); } throw new Error('運営PINが必要です'); }
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function fillSecSel() {
+  const el = $('secSel'), h = (S.sections || []).map((x) => `<option value="${esc(x.id)}">${esc(x.name || '新しいセクション')}</option>`).join('');
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  el.value = secId || '';
+}
+function fillSelect() {
+  const sel = $('sel'), keep = sel.value || q.get('rid') || 'latest';
+  const rs = S.rounds.filter((r) => !r.tiebreak);
+  sel.innerHTML = '<option value="latest">最新のラウンド(自動で切り替え)</option><option value="heat:first">ヒート分け(最初のラウンドの前・掲示用)</option>' + (S.overall ? '<option value="overall">最終結果(総合成績・種目別に分岐した競技会)</option>' : '') + rs.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  sel.value = [...sel.options].some((o) => o.value === keep) ? keep : 'latest';
+}
+const target = () => { const rs = S.rounds.filter((r) => !r.tiebreak), v = $('sel').value; return v === 'heat:first' ? { heatFirst: true } : v === 'overall' && S.overall ? { overall: true } : v === 'latest' ? rs[rs.length - 1] : rs.find((r) => r.id === v); };
+
+function head(r) {
+  const e = S.event || {};
+  return `<h1>${esc(e.competition || '')}</h1><div class="sub">${esc(sec2(e))}</div>` +
+    `<h2 class="rn">${esc(r.name)}${r.type === 'rank' ? ' 結果' : ' 通過者'}</h2><div class="time">${esc(dtl(r.closedAt))}${mode() === 'admin' ? ` ／ 審査員 ${(r.judges || S.panel).length}人` : ''}</div>`;
+}
+function render() {
+  const el = $('page'), r = target();
+  if (!S.event) { el.innerHTML = '<div class="warn">出場者が登録されていません。</div>'; return; }
+  if (r && r.heatFirst) { el.innerHTML = heatSheet(); return; }
+  if (r && r.overall) { el.innerHTML = overallSheet(); return; }
+  if (!r) { el.innerHTML = '<div class="warn">終了したラウンドがありません。ラウンドを終了すると結果が表示されます。</div>'; return; }
+  const x = S.results && S.results[r.id];
+  let h = head(r);
+  if (!x) h += '<div class="warn">結果がありません。</div>';
+  else if (x.error) h += `<div class="warn">集計できませんでした: ${esc(x.error)}</div>`;
+  else if (x.status === 'noData') h += '<div class="warn">提出がないため集計できません。</div>';
+  else h += incompleteHtml(x) + (x.type === 'final' ? finalHtml(x) : checkHtml(r, x)) + `<div class="stamp">出力 ${esc(dtl(new Date().toISOString()))}</div>`;
+  el.innerHTML = h;
+}
+// 未提出で終了した結果は暫定。掲示用・運営控えのどちらにも(印刷物にも)警告を出す
+const isIncomplete = (x) => !!(x && ((x.missing && x.missing.length && !x.confirmedAt) || x.provisional));
+function incompleteHtml(x) {
+  let h = '';
+  if (x && x.missing && x.missing.length && x.confirmedAt && mode() === 'admin') h += `<div class="note">未提出あり(${x.missing.map((m) => esc(m.judge + ':' + m.dance)).join('、')})のまま終了。運営確認済み ${esc(dtl(x.confirmedAt))}。${x.evenDances && x.evenDances.length ? '審査員数が偶数の種目: ' + x.evenDances.map((d) => esc(d) + '(' + x.counts[d] + '人)').join('、') + '。' : ''}</div>`;
+  if (x && x.confirmedAt) return h;
+  if (isIncomplete(x)) h += `<div class="warn inc">⚠ 未提出があります。この結果は暫定です(運営で確認するまで掲示しないでください)。<br>集計に入っていない提出: ${x.missing.map((m) => esc(m.judge + ':' + m.dance)).join('、')}</div>`;
+  if (x.evenDances && x.evenDances.length) h += `<div class="warn inc">⚠ 未提出のため審査員数が偶数になった種目があります: ${x.evenDances.map((d) => esc(d) + '(' + x.counts[d] + '人)').join('、')}。過半数の扱いを確認してください。</div>`;
+  return h;
+}
+const ABBR = { 'ワルツ': 'W', 'タンゴ': 'T', 'ヴィニーズワルツ': 'V', 'スローフォックストロット': 'F', 'クイックステップ': 'Q', 'サンバ': 'S', 'チャチャチャ': 'C', 'ルンバ': 'R', 'パソドブレ': 'P', 'ジャイブ': 'J' };
+const abbr = (d) => ABBR[d] || String(d).slice(0, 2);
+function chunk(a, k) { const n = Math.ceil(a.length / k), o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
+
+// ----- 予選・準決勝 -----
+const fmtMode = () => $('fmtSel').value;
+function checkHtml(r, x) {
+  if (x.status !== 'done') {
+    return `<div class="warn">${x.status === 'needDecision' ? '通過枠の境目に同点があり、扱いが未決定です(運営画面で「全員通過」か「同点決勝」を選んでください)。' : x.status === 'waiting' ? '同点決勝を実施中です。終了後に結果が出ます。' : '通過者が確定していません。'}</div>` + (mode() === 'admin' ? checkTable(r, x) + checkDetail(r, x) : '');
+  }
+  return `<div class="cnt">通過 <b>${x.advance.length}</b> 組</div>` + nextHeatHtml(r, x) + checkTable(r, x) + (mode() === 'admin' ? checkDetail(r, x) : '');
+}
+
+// チェック表: 審査員ごとに種目の欄を並べ、チェックがあれば＊。不通過の行はグレー(モノクロ印刷でも区別できる)。
+// 列数(審査員×種目)が多いとき(目安40列超)は、種目ごとの表+総合の表に分ける。
+const ABBR_C = ABBR;
+function chkCtx(x) {
+  const wd = (x.wdIn || []).slice().sort((a, b) => a - b), judges = x.gridJudges || [], dances = x.dances, adv = new Set(x.advance), pend = new Set(x.tied || []);
+  const rows = Object.keys(x.tally).map(Number).sort((a, b) => a - b);
+  const passed = rows.filter((n) => adv.has(n)).map((n) => x.tally[n]), done = x.status === 'done';
+  return { wd, judges, dances, adv, pend, rows, done, rank: (no) => 1 + rows.filter((o) => x.tally[o] > (x.tally[no] || 0)).length, cut: passed.length && done ? Math.min(...passed) : null, ab: (d) => ABBR[d] || String(d).slice(0, 1), cls: (no) => (done && !adv.has(no) && !pend.has(no) ? 'out' : '') };
+}
+function checkTable(r, x) {
+  const c = chkCtx(x), m = fmtMode(), single = m === 'single' || (m === 'auto' && c.judges.length * c.dances.length <= 40);
+  const legend = `<div class="stn">${c.cut != null ? `<b>仕切点数 = ${c.cut}</b>(通過した組の最低合計)　` : ''}＊=チェックあり${c.done ? '(グレーの行は不通過)' : ''}${single ? '、–=その審査員・種目が未提出' : ''}。種目: ${c.dances.map((d) => c.ab(d) + '=' + esc(d)).join(' ／ ')}。合計は全審査員・全種目のチェック数、P=通過。${c.wd.length ? `${c.wd.join('、')}番は前のラウンドを通過しましたが、このラウンドで棄権したため、全てのチェックを0点として載せています(通過枠は変えず、繰り上げはありません)。` : ''}</div>`;
+  return '<h3>チェック表</h3>' + (single ? starSingle(x, c) : starSplit(x, c)) + legend;
+}
+function starSingle(x, c) {
+  const names = $('chkNames').checked, nd = c.judges.length * c.dances.length, fs = nd <= 25 ? 11 : 9;
+  let h = `<div class="stw"><table class="st" style="font-size:${fs}px"><thead><tr><th rowspan="2">背番号</th>${names ? '<th rowspan="2">氏名</th>' : ''}` + c.judges.map((j) => `<th colspan="${c.dances.length}" class="jg f">${esc(j)}</th>`).join('') + '<th rowspan="2" class="f">合計</th><th rowspan="2">順位</th><th rowspan="2" class="last">判定</th></tr><tr>' + c.judges.map(() => c.dances.map((d, di) => `<th class="dh${di === 0 ? ' f' : ''}" title="${esc(d)}">${esc(c.ab(d))}</th>`).join('')).join('') + '</tr></thead><tbody>';
+  c.rows.forEach((no) => {
+    const cells = c.judges.map((j) => c.dances.map((d, di) => { const mk = x.grid && x.grid[d] && x.grid[d][j]; const cl = (di === 0 ? 'f ' : '') + (mk && mk.includes(no) ? 'on' : mk ? '' : 'na'); return `<td class="${cl.trim()}">${mk ? (mk.includes(no) ? '＊' : '') : '–'}</td>`; }).join('')).join('');
+    h += `<tr class="${c.cls(no)}"><td class="no"><b>${no}</b></td>${names ? `<td class="nm">${esc(nm(no))}</td>` : ''}${cells}<td class="tot f"><b>${x.tally[no]}</b></td><td class="tot">${c.rank(no)}</td><td class="pj last">${c.adv.has(no) ? 'P' : c.pend.has(no) ? '同点' : ''}</td></tr>`;
+  });
+  c.wd.forEach((no) => { h += `<tr class="out wd"><td class="no"><b>${no}</b></td>${names ? `<td class="nm">${esc(nm(no))}</td>` : ''}<td colspan="${nd}" class="f">棄権(全て0点)</td><td class="tot f"><b>0</b></td><td class="tot">${c.rank(no)}</td><td class="pj last">棄権</td></tr>`; });
+  return h + '</tbody></table></div>';
+}
+function starSplit(x, c) {
+  const names = $('chkNames').checked;
+  const dt = (d) => `<div class="cell"><h4>${esc(c.ab(d))} ${esc(d)}</h4><table class="st sp"><thead><tr><th class="w1">背番号</th>` + c.judges.map((j, i) => `<th class="${i === 0 ? 'f' : ''}">${esc(j)}</th>`).join('') + '<th class="f last w1">計</th></tr></thead><tbody>' +
+    c.rows.map((no) => `<tr class="${c.cls(no)}"><td class="w1"><b>${no}</b></td>` + c.judges.map((j, i) => { const mk = x.grid && x.grid[d] && x.grid[d][j]; return `<td class="${i === 0 ? 'f ' : ''}${mk && mk.includes(no) ? 'on' : ''}">${mk ? (mk.includes(no) ? '＊' : '') : '–'}</td>`; }).join('') + `<td class="f last w1"><b>${(x.per && x.per[d] && x.per[d][no]) || 0}</b></td></tr>`).join('') + c.wd.map((no) => `<tr class="out wd"><td class="w1"><b>${no}</b></td><td colspan="${c.judges.length}" class="f">棄権</td><td class="f last w1"><b>0</b></td></tr>`).join('') + '</tbody></table></div>';
+  const ov = `<div class="cell"><h4>総合</h4><table class="st sp"><thead><tr><th class="w1">背番号</th>${names ? '<th style="width:30mm">氏名</th>' : ''}` + c.dances.map((d, i) => `<th class="${i === 0 ? 'f' : ''}" title="${esc(d)}">${esc(c.ab(d))}</th>`).join('') + '<th class="f">合計</th><th>順位</th><th class="last">判定</th></tr></thead><tbody>' +
+    c.rows.map((no) => `<tr class="${c.cls(no)}"><td class="w1"><b>${no}</b></td>${names ? `<td class="nm">${esc(nm(no))}</td>` : ''}` + c.dances.map((d, i) => `<td class="${i === 0 ? 'f' : ''}">${(x.per && x.per[d] && x.per[d][no]) || 0}</td>`).join('') + `<td class="f"><b>${x.tally[no]}</b></td><td>${c.rank(no)}</td><td class="pj last">${c.adv.has(no) ? 'P' : c.pend.has(no) ? '同点' : ''}</td></tr>`).join('') + c.wd.map((no) => `<tr class="out wd"><td class="w1"><b>${no}</b></td>${names ? `<td class="nm">${esc(nm(no))}</td>` : ''}<td colspan="${c.dances.length}" class="f">棄権</td><td class="f"><b>0</b></td><td>${c.rank(no)}</td><td class="pj last">棄権</td></tr>`).join('') + '</tbody></table></div>';
+  return '<div class="grid3">' + c.dances.map(dt).join('') + ov + '</div>';
+}
+function tbHead(s) { // 同点決勝の見出し: 複数種目なら種目ごとにまとめて審査員を並べる
+  const multi = s.cols && new Set(s.cols.map((c) => c.dance)).size > 1;
+  if (!multi) return '<thead><tr><th class="n">背番号</th><th>氏名</th>' + s.judges.map((j) => `<th class="n">${esc(j)}</th>`).join('') + '<th class="n">順位</th></tr></thead>';
+  const g = []; s.cols.forEach((c) => { if (g.length && g[g.length - 1].d === c.dance) g[g.length - 1].n++; else g.push({ d: c.dance, n: 1 }); });
+  return '<thead><tr><th class="n" rowspan="2">背番号</th><th rowspan="2">氏名</th>' + g.map((x) => `<th class="n" colspan="${x.n}">${esc(x.d)}</th>`).join('') + '<th class="n" rowspan="2">順位</th></tr><tr>' + s.cols.map((c) => `<th class="n">${esc(c.judge)}</th>`).join('') + '</tr></thead>';
+}
+function checkDetail(r, x) {
+  let h = `<div class="note">通過予定 ${x.required}組。${x.allNodes && x.allNodes.length ? '境目の同点は「全員通過」として扱いました。' : ''}</div>`;
+  x.steps.filter((s) => s.kind === 'tiebreak').forEach((s) => {
+    h += `<h3>${esc(s.name)}</h3><table>` + tbHead(s) + '<tbody>';
+    Object.keys(s.places).map(Number).sort((a, b) => s.places[a] - s.places[b] || a - b).forEach((no) => {
+      h += `<tr class="${s.advance.includes(no) ? 'adv' : ''}"><td class="no">${no}</td><td>${esc(nm(no))}</td>` + s.marks.map((m) => `<td class="n">${m[no]}</td>`).join('') + `<td class="n"><b>${s.places[no]}</b>${s.advance.includes(no) ? ' 通過' : ''}</td></tr>`;
+    });
+    h += '</tbody></table>';
+  });
+  return h;
+}
+
+
+// ----- ヒート分け(掲示用): ヒートごとに背番号のみ -----
+const heatBlock = (t) => {
+  let h = '';
+  if (t.seeds && t.seeds.length) h += `<div class="note">シード ${t.seeds.length}組(${esc(t.seeds.join('、'))}番)がこのラウンドから加わります。</div>`;
+  if (t.key === 'first' && t.seedLater && t.seedLater.length) h += `<div class="note">シード(${esc(t.seedLater.join('、'))}番)は、途中のラウンドから参加します。</div>`;
+  h += t.confirmed ? '' : '<div class="warn inc">【案】ヒート分けは未確定です。運営画面で「ヒート表を確定」してから掲示してください。</div>';
+  if (t.stale) h += '<div class="warn inc">前のラウンドの結果が変わったため、ヒート表を作り直してください。</div>';
+  if (t.kind === 'final') return h + `<div class="cnt">次は <b>決勝</b>(ヒートなし)</div>`;
+  h += t.heats.map((g, i) => `<div class="hrow"><div class="hn">ヒート${i + 1}<small>${g.length}組</small></div><div class="hnums${g.length > 16 ? ' xs' : ''}">${g.map((n) => `<span>${n}</span>`).join('')}</div></div>`).join('');
+  return h;
+};
+function nextHeatHtml(r, x) {
+  const t = S.heatPlan && S.heatPlan.tables.find((q) => q.key === r.id);
+  if (!t || t.waiting || x.status !== 'done') return '';
+  return `<h3 class="hh">次のラウンド ヒート分け${t.confirmed ? '' : '(案)'}</h3>` + heatBlock(t);
+}
+function heatSheet() {
+  const e = S.event || {}, t = S.heatPlan && S.heatPlan.tables.find((q) => q.key === 'first'), nm0 = (S.rounds[0] && S.rounds[0].name) || (S.round && S.round.name) || '第1次予選';
+  if (!t) return '<div class="warn">出場者が登録されていません。</div>';
+  return `<h1>${esc(e.competition || '')}</h1><div class="sub">${esc(sec2(e))}</div><h2 class="rn">${esc(nm0)} ヒート分け${t.confirmed ? '' : '(案)'}</h2><div class="cnt">出場 <b>${t.couples.length}</b> 組</div>` + heatBlock(t) + `<div class="stamp">出力 ${esc(dtl(new Date().toISOString()))}</div>`;
+}
+
+// ----- 最終結果(総合成績): 種目別に分岐した競技会。親+子の結果から、サーバーが計算したもの -----
+// 並び: 順位 | 背番号 | 氏名 | 各種目 | 合計(成績点) | 総合成績。同点は同順位(次は人数分飛ばす)。欠場は最後に「欠　場」(順位は出場した全組の次、複数組は同順位)。
+function overallSheet() {
+  const o = S.overall, e = S.event || {};
+  let h = `<h1>${esc(e.competition || '')}</h1><div class="sub">${esc(sec2(e))}</div><h2 class="rn">最終結果</h2><div class="time"></div>`;
+  if (o.status === 'error') return h + `<div class="warn">集計できませんでした: ${esc(o.error)}</div>`;
+  if (o.status !== 'done') return h + `<div class="warn">まだ集計できません(${o.progress ? o.progress.done + '/' + o.progress.all + '種目' : ''})。<br>${o.waiting.map(esc).join('<br>')}</div>`;
+  const adm = mode() === 'admin', names = $('chkNames').checked, ab = $('ovAbbr').value === 'abbr', top = $('ovRange').value === '12';
+  let rows = o.rows; if (top) rows = rows.filter((q) => q.place <= 12);
+  if (o.provisional) h += '<div class="warn inc">⚠ 未提出のまま終了したラウンドがあり、運営の確認が済んでいません。この結果は暫定です(確認するまで掲示しないでください)。</div>';
+  const cell = (c) => { const t = ab ? c.abbr : c.full; return esc(t) + (adm && c.score != null ? `<span class="tg">${fmt(c.score)}</span>` : ''); };
+  const ties = (q) => o.rows.filter((x) => x.place === q.place).length > 1;
+  h += '<div class="stw"><table class="st" style="font-size:12px"><thead><tr><th>順位</th><th>背番号</th>' + (names ? '<th>氏名</th>' : '') + o.dances.map((d, i) => `<th class="${i === 0 ? 'f' : ''}" title="${esc(d.name)}">${esc(abbr(d.name))}<br><span style="font-weight:400">${esc(d.name)}</span></th>`).join('') + '<th class="f">合計</th><th class="last">総合成績</th></tr></thead><tbody>' +
+    rows.map((q) => `<tr><td class="tot"><b>${q.place}</b>${ties(q) ? '<span class="tg">同点</span>' : ''}</td><td class="no"><b>${q.no}</b></td>${names ? `<td class="nm">${esc([q.male, q.female].filter(Boolean).join(' / '))}</td>` : ''}` +
+      q.cells.map((c, i) => `<td class="${i === 0 ? 'f' : ''}">${cell(c)}</td>`).join('') + `<td class="tot f">${fmt(q.total)}</td><td class="last pj">${esc(q.label)}</td></tr>`).join('') + '</tbody></table></div>';
+  h += `<div class="stn">種目: ${o.dances.map((d) => abbr(d.name) + '=' + esc(d.name)).join(' ／ ')}。各種目は、決勝に進んだ組はその順位(同点は占有順位の平均)、落ちた組は「(進んだ組数+参加組数+1)÷2」の成績点。合計の小さい順に順位をつけ、同点は同順位(次は人数分飛ばす・背番号順)。` +
+    `親で落ちた組は全種目に同じ値。総合成績の欄は、1〜${o.finalSize}位=第N位、それ以降は順位の帯(12位まで・24位まで…)のラウンド名。欠場の組は出場していないので参加組数に数えず、全種目で第1次予選落ちより下の順位(欠場の組が占める順位の平均)にしています。${o.rows.some((q) => q.cells.some((c) => c.kind === 'fwd')) ? '決勝に進んだあと棄権した種目は「決勝(棄権)」(略称は「決(棄)」。決勝は踊らず、成績点は棄権の帯=実施組数+1〜決勝進出数の平均)。全種目が決勝(棄権)の組は、総合成績の欄も「決勝(棄権)」。' : ''}${adm ? '運営控えでは種目の欄のあとに成績点を小さく付けています。' : ''}</div><div class="stamp">出力 ${esc(dtl(new Date().toISOString()))}</div>`;
+  return h;
+}
+// ----- 決勝 -----
+// 種目ごとに「審査員の順位+その種目の順位」、最後に総合結果。列数(種目×(審査員+1))が多いときは種目ごとの表+総合に分ける。
+function finalHtml(x) {
+  const names = $('chkNames').checked, adm = mode() === 'admin', J = x.judges, D = x.dances;
+  const ties = (p) => x.rows.filter((o) => o.place === p).length > 1;
+  const pl = (q, di) => { const d = q.dances[di]; return d.tied ? fmt(d.avg) : d.place; };
+  const mk = (d, no) => (x.marks[d] && x.marks[d][no]) || [];
+  const m = fmtMode(), single = m === 'single' || (m === 'auto' && D.length * (J.length + 1) <= 40);
+  const place = (q) => `<td class="tot"><b>${q.place}</b>${ties(q.place) ? '<span class="tg">同点</span>' : ''}</td>`;
+  const fw = x.fin && x.fin.withdrawn ? x.fin.withdrawn : []; // 決勝進出後の棄権(決勝は踊らない): 順位をつけず「決勝(棄権)」として表の最後に載せる
+  let h;
+  if (single) {
+    const fs = D.length * (J.length + 1) <= 30 ? 11 : 9;
+    h = `<div class="stw"><table class="st" style="font-size:${fs}px"><thead><tr><th rowspan="2">順位</th><th rowspan="2">背番号</th>${names ? '<th rowspan="2">氏名</th>' : ''}` + D.map((d) => `<th colspan="${J.length + 1}" class="f">${esc(d)}</th>`).join('') + `<th rowspan="2" class="f${adm ? '' : ' last'}">合計</th>${adm ? '<th rowspan="2" class="last">決まった規定</th>' : ''}</tr><tr>` + D.map(() => J.map((j, i) => `<th class="${i === 0 ? 'f' : ''}">${esc(j)}</th>`).join('') + '<th>順位</th>').join('') + '</tr></thead><tbody>' +
+      x.rows.map((q) => `<tr>${place(q)}<td class="no"><b>${q.no}</b></td>${names ? `<td class="nm">${esc(nm(q.no))}</td>` : ''}` + D.map((d, di) => mk(d, q.no).map((v, i) => `<td class="${i === 0 ? 'f' : ''}">${v == null ? '' : v}</td>`).join('') + `<td class="on">${pl(q, di)}</td>`).join('') + `<td class="tot f${adm ? '' : ' last'}"><b>${fmt(q.total)}</b></td>${adm ? `<td class="last">${VIA[q.via] || ''}</td>` : ''}</tr>`).join('') + fw.map((no) => `<tr class="wd"><td class="tot"><b>決勝(棄権)</b></td><td class="no"><b>${no}</b></td>${names ? `<td class="nm">${esc(nm(no))}</td>` : ''}<td colspan="${D.length * (J.length + 1) + 1}" class="f${adm ? '' : ' last'}">棄権(決勝は踊らず)</td>${adm ? '<td class="last"></td>' : ''}</tr>`).join('') + '</tbody></table></div>';
+  } else {
+    const dt = (d, di) => `<div class="cell"><h4>${esc(abbr(d))} ${esc(d)}</h4><table class="st sp"><thead><tr><th class="w1">背番号</th>` + J.map((j, i) => `<th class="${i === 0 ? 'f' : ''}">${esc(j)}</th>`).join('') + '<th class="f last w1">順位</th></tr></thead><tbody>' +
+      x.rows.map((q) => `<tr><td class="w1"><b>${q.no}</b></td>` + mk(d, q.no).map((v, i) => `<td class="${i === 0 ? 'f' : ''}">${v == null ? '' : v}</td>`).join('') + `<td class="f last on w1">${pl(q, di)}</td></tr>`).join('') + fw.map((no) => `<tr class="wd"><td class="w1"><b>${no}</b></td><td colspan="${J.length + 1}" class="f last">棄権</td></tr>`).join('') + '</tbody></table></div>';
+    const ov = `<div class="cell"><h4>総合結果</h4><table class="st sp"><thead><tr><th class="w1">順位</th><th class="w1">背番号</th>${names ? '<th style="width:30mm">氏名</th>' : ''}` + D.map((d, i) => `<th class="${i === 0 ? 'f' : ''}" title="${esc(d)}">${esc(abbr(d))}</th>`).join('') + `<th class="f${adm ? '' : ' last'}">合計</th>${adm ? '<th class="last">規定</th>' : ''}</tr></thead><tbody>` +
+      x.rows.map((q) => `<tr><td class="w1"><b>${q.place}</b>${ties(q.place) ? '*' : ''}</td><td class="w1"><b>${q.no}</b></td>${names ? `<td class="nm">${esc(nm(q.no))}</td>` : ''}` + D.map((d, di) => `<td class="${di === 0 ? 'f' : ''}">${pl(q, di)}</td>`).join('') + `<td class="f${adm ? '' : ' last'}"><b>${fmt(q.total)}</b></td>${adm ? `<td class="last">${esc((VIA[q.via] || '').replace(/\(規定.*/, ''))}</td>` : ''}</tr>`).join('') + fw.map((no) => `<tr class="wd"><td class="w1"><b>決勝(棄権)</b></td><td class="w1"><b>${no}</b></td>${names ? `<td class="nm">${esc(nm(no))}</td>` : ''}<td colspan="${D.length + 1 + (adm ? 1 : 0)}" class="f last">棄権</td></tr>`).join('') + '</tbody></table></div>';
+    h = '<div class="grid3">' + D.map(dt).join('') + ov + '</div>';
+  }
+  return h + (fw.length ? `<div class="stn"><b>決勝進出${x.fin.total}組のうち、${esc(fw.join('、'))}番は決勝を棄権しました。</b>決勝は${x.fin.held}組で実施(1〜${x.fin.held}位)、棄権の組は順位をつけず「決勝(棄権)」、準決勝落ちの最上位は${x.fin.below}位です。</div>` : '') + `<div class="stn">${x.dances.map((d) => abbr(d) + '=' + esc(d)).join(' ／ ')}。各種目は審査員の順位と、その種目の順位(同点は小数=占有順位の平均)。合計は種目別順位の合計点(規定9)${split0(x) ? '。*=同点' : ''}。</div>`;
+}
+const split0 = (x) => x.rows.some((o) => x.rows.filter((q) => q.place === o.place).length > 1) && fmtMode() !== 'single';
+
+// ----- 操作 -----
+let printing = false;
+window.addEventListener('beforeprint', () => { printing = true; });
+window.addEventListener('afterprint', () => { printing = false; lastSig = ''; });
+async function refresh(first) {
+  if (printing) return;
+  try {
+    S = await load(); $('msg').textContent = ''; $('msg').className = 'm';
+    if (S.cur && S.cur !== secId) secId = S.cur;
+    fillSecSel();
+    if (first || !$('sel').options.length || $('sel').options.length !== S.rounds.filter((r) => !r.tiebreak).length + (S.overall ? 3 : 2)) fillSelect();
+    { const tg = target(), ov = !!(tg && tg.overall); $('ovCtl1').style.display = $('ovCtl2').style.display = ov ? '' : 'none'; }
+    const r = target(), sig = JSON.stringify([r && r.id, r && r.heatFirst, S.heatPlan, r && S.results[r.id], r && r.overall && S.overall, $('ovRange').value, $('ovAbbr').value, S.entries.length, secId, S.event && S.event.competition, mode(), $('chkMarks').checked, $('chkNames').checked, $('chkDances').checked, $('fmtSel').value]);
+    if (sig !== lastSig) { lastSig = sig; render(); }
+    updateFileName();
+  } catch (e) { $('msg').className = 'bad'; $('msg').textContent = 'サーバーに接続できません: ' + e.message; }
+}
+$('sel').onchange = () => { lastSig = ''; refresh(); };
+$('secSel').onchange = () => { secId = $('secSel').value; lastSig = ''; $('sel').innerHTML = ''; refresh(true); };
+document.querySelectorAll('input[name=mode]').forEach((r) => (r.onchange = () => { lastSig = ''; refresh(); }));
+$('chkMarks').onchange = () => { lastSig = ''; refresh(); };
+[$('ovRange'), $('ovAbbr')].forEach((c) => { try { const v = sessionStorage.getItem('po-' + c.id); if (v) c.value = v; } catch (e) {} c.onchange = () => { try { sessionStorage.setItem('po-' + c.id, c.value); } catch (e) {} lastSig = ''; refresh(); }; });
+$('fmtSel').onchange = () => { try { sessionStorage.setItem('po-fmt', $('fmtSel').value); } catch (e) {} lastSig = ''; refresh(); };
+try { const v = sessionStorage.getItem('po-fmt'); if (v) $('fmtSel').value = v; } catch (e) {}
+[$('chkNames'), $('chkDances')].forEach((c) => (c.onchange = () => { try { sessionStorage.setItem('po-' + c.id, c.checked ? '1' : '0'); } catch (e) {} lastSig = ''; refresh(); }));
+[$('chkNames'), $('chkDances')].forEach((c) => { try { const v = sessionStorage.getItem('po-' + c.id); if (v != null) c.checked = v === '1'; } catch (e) {} });
+// ----- ファイル名(PDF保存・印刷の既定名): 日付_部門略称_区分_ラウンド名_種類。自動で入り、手で直せる -----
+const CAT_ABBR = [[/プロフェッショナル|プロ/g, 'Pro'], [/アマチュア|アマ/g, 'Ama'], [/シニア|senior|sinior/gi, 'Sr'], [/ジュニア|junior/gi, 'Jr']];
+function autoFileName() {
+  const e = S.event || {}, r = target(), d8 = /(?<!\d)(20\d{6})(?!\d)/.exec(e.competition || '');
+  const t = new Date(), today = '' + t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0');
+  let cat = e.category || ''; for (const [re, ab] of CAT_ABBR) cat = cat.replace(re, ab);
+  const rn = r && r.heatFirst ? ((S.rounds[0] && S.rounds[0].name) || (S.round && S.round.name) || '第1次予選') : r && r.overall ? '最終結果' : (r && r.name) || '';
+  const kind = r && r.heatFirst ? 'ヒート表' : r && r.overall ? (mode() === 'admin' ? '運営控え' : '') : mode() === 'admin' ? '運営控え' : '結果';
+  return [d8 ? d8[1] : today, cat, e.section, S.branchFrom && S.branchFrom.abbr, rn, kind].filter(Boolean).join('_');
+}
+const safeName = (v) => String(v || '').replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, '').trim();
+let fnAuto = '', fnDirty = false;
+function updateFileName() {
+  const el = $('fileName'), a = autoFileName();
+  if (a !== fnAuto) { fnAuto = a; fnDirty = false; }          // ラウンド・種類が変わったら自動に戻す
+  if (!fnDirty && el.value !== safeName(a)) el.value = safeName(a);
+  document.title = safeName(el.value) || '結果の印刷・表示';
+}
+$('fileName').addEventListener('input', () => { fnDirty = true; document.title = safeName($('fileName').value) || '結果の印刷・表示'; });
+window.addEventListener('beforeprint', () => { document.title = safeName($('fileName').value) || '結果の印刷・表示'; });
+// 未提出の結果は、印刷・全画面表示の前に確認する
+const guardIncomplete = () => {
+  const r = S && target(), x = r && (r.overall ? S.overall : S.results && S.results[r.id]);
+  if (isIncomplete(x) && !confirm('⚠ 未提出があるため、この結果は暫定です。\nこのまま印刷(掲示)しますか?')) return false;
+  const t = r && S.heatPlan && S.heatPlan.tables.find((q) => q.key === (r.heatFirst ? 'first' : r.id)), shown = r && (r.heatFirst || (x && x.status === 'done'));
+  if (t && shown && !t.waiting && !t.confirmed && !confirm('ヒート分けが未確定(案)です。\nこのまま印刷(掲示)しますか?')) return false;
+  return true;
+};
+$('bPrint').onclick = async () => { if (!guardIncomplete()) return; await refresh(); printing = true; setTimeout(() => { try { window.print(); } finally { printing = false; lastSig = ''; } }, 100); };
+$('bFull').onclick = () => { if (!guardIncomplete()) return; document.body.classList.add('full'); (document.documentElement.requestFullscreen || (() => Promise.resolve())).call(document.documentElement).catch(() => {}); };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('full'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('full'); });
+if (q.get('mode') === 'admin') document.querySelector('input[name=mode][value=admin]').checked = true;
+if (mode() === 'admin') $('chkMarks').checked = true;
+document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { $('chkMarks').checked = mode() === 'admin'; }));
+refresh(true); setInterval(() => { if (!matchMedia('print').matches) refresh(); }, 4000);
+</script>
+</body>
+</html>
