@@ -1,0 +1,19 @@
+# 実行時のデータ(提出内容・出場者など)
+data/
+
+# 外部パッケージ
+node_modules/
+
+# 実大会のデータ(選手の氏名・登録番号を含む)は公開しない
+real_entries.json
+br.json
+la.json
+parse_pdf.py
+test_real_hokkaido.js
+
+# Windows 配布用 node.exe は配布用zipだけに入れる
+node.exe
+
+# OSが作る不要ファイル
+.DS_Store
+Thumbs.db
